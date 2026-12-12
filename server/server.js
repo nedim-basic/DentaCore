@@ -1,12 +1,17 @@
 import express from 'express';
 import cors from 'cors';
+import path from "node:path";
 import dotenv from 'dotenv';
+
+
 import prisma from "./src/config/prisma.js";
+
+
 import pacijentiRoutes from "./src/routes/pacijentiRoute.js";
 import profilRoutes from "./src/routes/profilRoute.js";
 import authRoutes from "./src/routes/authRoute.js";
 import dashboardRoute from "./src/routes/dashboardRoute.js";
-import path from "node:path";
+import terminiRoutes from "./src/routes/terminiRoute.js";
 
 const app = express();
 dotenv.config();
@@ -43,6 +48,7 @@ async function testDatabaseConnection() {
 testDatabaseConnection();
 
 app.use("/api/pacijenti", pacijentiRoutes);
+app.use("/api/termini", terminiRoutes);
 app.use("/api/profil", profilRoutes);
 app.use("/api/auth",authRoutes);
 app.use("/api/dashboard", dashboardRoute);

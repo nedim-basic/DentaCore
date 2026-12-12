@@ -28,18 +28,21 @@ model Dobavljaci {
 }
 
 model Korisnici {
-  KorisnikID     Int            @id(map: "PK__Korisnic__80B06D611A7D1CD4") @default(autoincrement())
-  ZaposlenikID   Int?
-  UlogaID        Int
-  KorisnickoIme  String         @unique(map: "UQ__Korisnic__992E6F9294E7CDCE") @db.NVarChar(60)
-  Email          String         @unique(map: "UQ__Korisnic__A9D1053467CF2857") @db.NVarChar(120)
-  LozinkaHash    String         @db.NVarChar(255)
-  ProfilnaSlika  String?        @db.NVarChar(255)
-  Aktivan        Boolean        @default(true, map: "DF_Korisnici_Aktivan")
-  DatumKreiranja DateTime       @default(dbgenerated("sysdatetime()"), map: "DF_Korisnici_Datum")
-  Uloge          Uloge          @relation(fields: [UlogaID], references: [UlogaID], onUpdate: NoAction, map: "FK_Korisnici_Uloge")
-  Zaposlenici    Zaposlenici?   @relation(fields: [ZaposlenikID], references: [ZaposlenikID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Korisnici_Zaposlenici")
-  PrometZaliha   PrometZaliha[]
+  KorisnikID            Int                   @id(map: "PK__Korisnic__80B06D611A7D1CD4") @default(autoincrement())
+  ZaposlenikID          Int?
+  UlogaID               Int
+  KorisnickoIme         String                @unique(map: "UQ__Korisnic__992E6F9294E7CDCE") @db.NVarChar(60)
+  Email                 String                @unique(map: "UQ__Korisnic__A9D1053467CF2857") @db.NVarChar(120)
+  LozinkaHash           String                @db.NVarChar(255)
+  ProfilnaSlika         String?               @db.NVarChar(255)
+  Aktivan               Boolean               @default(true, map: "DF_Korisnici_Aktivan")
+  DatumKreiranja        DateTime              @default(dbgenerated("sysdatetime()"), map: "DF_Korisnici_Datum")
+  Uloge                 Uloge                 @relation(fields: [UlogaID], references: [UlogaID], onUpdate: NoAction, map: "FK_Korisnici_Uloge")
+  Zaposlenici           Zaposlenici?          @relation(fields: [ZaposlenikID], references: [ZaposlenikID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Korisnici_Zaposlenici")
+  PrometZaliha          PrometZaliha[]
+  KorisniciUloge        KorisniciUloge[]
+  KorisniciDopustenja   KorisniciDopustenja[] @relation("KorisnikDopustenja")
+  IzmijenjenaDopustenja KorisniciDopustenja[] @relation("IzmijenioKorisnik")
 }
 
 model MedicinskiKartoni {
@@ -191,10 +194,12 @@ model Tretmani {
 }
 
 model Uloge {
-  UlogaID   Int         @id(map: "PK__Uloge__DCAB23EB9F604AF7") @default(autoincrement())
-  Naziv     String      @unique(map: "UQ__Uloge__603E814695A57144") @db.NVarChar(50)
-  Opis      String?     @db.NVarChar(250)
-  Korisnici Korisnici[]
+  UlogaID         Int               @id(map: "PK__Uloge__DCAB23EB9F604AF7") @default(autoincrement())
+  Naziv           String            @unique(map: "UQ__Uloge__603E814695A57144") @db.NVarChar(50)
+  Opis            String?           @db.NVarChar(250)
+  Korisnici       Korisnici[]
+  UlogeDopustenja UlogeDopustenja[]
+  KorisniciUloge  KorisniciUloge[]
 }
 
 model Usluge {
@@ -237,4 +242,47 @@ model Zaposlenici {
   Smjene          Smjene[]
   Termini         Termini[]
   Tretmani        Tretmani[]
+}
+
+model Dopustenja {
+  DopustenjeID        Int                   @id @default(autoincrement())
+  Kod                 String                @unique @db.NVarChar(100)
+  Naziv               String                @db.NVarChar(100)
+  Opis                String?               @db.NVarChar(250)
+  UlogeDopustenja     UlogeDopustenja[]
+  KorisniciDopustenja KorisniciDopustenja[]
+}
+
+model UlogeDopustenja {
+  UlogaID      Int
+  DopustenjeID Int
+
+  Uloge      Uloge      @relation(fields: [UlogaID], references: [UlogaID], onDelete: NoAction, onUpdate: NoAction)
+  Dopustenja Dopustenja @relation(fields: [DopustenjeID], references: [DopustenjeID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([UlogaID, DopustenjeID])
+}
+
+model KorisniciUloge {
+  KorisnikID Int
+  UlogaID    Int
+
+  Korisnici Korisnici @relation(fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+  Uloge     Uloge     @relation(fields: [UlogaID], references: [UlogaID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([KorisnikID, UlogaID])
+}
+
+model KorisniciDopustenja {
+  KorisnikID          Int
+  DopustenjeID        Int
+  Dozvoljeno          Boolean
+  IzmijenioKorisnikID Int?
+  DatumIzmjene        DateTime @default(dbgenerated("sysdatetime()"))
+
+  Korisnici         Korisnici  @relation("KorisnikDopustenja", fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+  Dopustenja        Dopustenja @relation(fields: [DopustenjeID], references: [DopustenjeID], onDelete: NoAction, onUpdate: NoAction)
+  IzmijenioKorisnik Korisnici? @relation("IzmijenioKorisnik", fields: [IzmijenioKorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([KorisnikID, DopustenjeID])
 }

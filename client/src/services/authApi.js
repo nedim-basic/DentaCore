@@ -1,26 +1,42 @@
 
+import apiRequest from "./apiClient";
+
 const API_URL = "/api/auth";
 
 const authApi = {
     login: async (identifier, password) => {
-        const response = await fetch(`${API_URL}/login`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
+        const result = await apiRequest(
+            `${API_URL}/login`,
+            {
+                method: "POST",
+                body: JSON.stringify({
+                    identifier,
+                    password,
+                }),
             },
-            body: JSON.stringify({
-                identifier,
-                password,
-            }),
-        });
+            {
+                auth: false,
+                handleUnauthorized: false,
+            }
+        );
 
-        const result = await response.json();
+        return result.data;
+    },
 
-        if (!response.ok) {
-            throw new Error(
-                result.message || "Prijava nije uspjela."
-            );
-        }
+    getMe: async (token) => {
+        const result = await apiRequest(
+            `${API_URL}/me`,
+            {
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            },
+            {
+                auth: false,
+                handleUnauthorized: false,
+            }
+        );
 
         return result.data;
     },

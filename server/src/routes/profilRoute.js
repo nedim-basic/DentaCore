@@ -8,7 +8,7 @@ import {
     ukloniProfilnuSliku,
 } from "../controllers/profilController.js";
 
-import { authenticate } from "../middleware/authMiddleWare.js";
+import { authenticate } from "../middleware/authMiddleware.js";
 import uploadProfilneSlike from "../middleware/uploadProfilneSlike.js";
 
 const router = express.Router();
