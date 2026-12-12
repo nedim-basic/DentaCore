@@ -283,7 +283,7 @@ U projektu se primjenjuju osnovni sigurnosni mehanizmi:
 - [x] CRUD operacije za pacijente
 - [x] Implementacija dashboarda
 - [x] Osnovna struktura korisničkog profila
-- [ ] Upravljanje terminima
+- [x] Upravljanje terminima
 - [ ] Upravljanje zaposlenicima
 - [ ] Upravljanje zalihama
 - [ ] Finansijski modul
