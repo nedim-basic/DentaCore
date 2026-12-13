@@ -2,8 +2,8 @@
 import { Navigate, Outlet } from "react-router-dom";
 import useAuth from "../Context/useAuth";
 
-const ProtectedRoute = () => {
-    const { isAuthenticated, loading } = useAuth();
+const ProtectedRoute = ({ permission }) => {
+    const { isAuthenticated, loading, user } = useAuth();
 
     if (loading) {
         return (
@@ -20,6 +20,14 @@ const ProtectedRoute = () => {
 
     if (!isAuthenticated) {
         return <Navigate to="/login" replace />;
+    }
+
+    // Ako ruta zahtijeva određeno dopuštenje
+    if (
+        permission &&
+        !user?.dopustenja?.includes(permission)
+    ) {
+        return <Navigate to="/403" replace />;
     }
 
     return <Outlet />;

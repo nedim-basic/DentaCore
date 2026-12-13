@@ -5,7 +5,11 @@ export default function PacijentiTable({
     pacijenti,
     onEdit,
     onDeactivate,
+    canUpdate = false,
+    canDeactivate = false,
 }) {
+    const imaAkcije = canUpdate || canDeactivate;
+
     return (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
             <div className="overflow-x-auto">
@@ -17,14 +21,19 @@ export default function PacijentiTable({
                             <th className="px-5 py-4">E-mail</th>
                             <th className="px-5 py-4">Grad</th>
                             <th className="px-5 py-4">Status</th>
-                            <th className="px-5 py-4 text-right">Akcije</th>
+                            {imaAkcije && (
+                                <th className="px-5 py-4 text-right">Akcije</th>
+                            )}
                         </tr>
                     </thead>
 
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {pacijenti.length === 0 ? (
                             <tr>
-                                <td colSpan="6" className="px-5 py-16 text-center text-slate-500">
+                                <td
+                                    colSpan={imaAkcije ? 6 : 5}
+                                    className="px-5 py-16 text-center text-slate-500"
+                                >
                                     Nema pronađenih pacijenata.
                                 </td>
                             </tr>
@@ -37,7 +46,7 @@ export default function PacijentiTable({
                                     <td className="px-5 py-4">
                                         <div className="flex items-center gap-3">
                                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 font-semibold text-teal-700 dark:bg-teal-950 dark:text-teal-400">
-                                                {p.Ime[0]}{p.Prezime[0]}
+                                                {p.Ime?.[0]}{p.Prezime?.[0]}
                                             </div>
 
                                             <div>
@@ -78,25 +87,31 @@ export default function PacijentiTable({
                                         </span>
                                     </td>
 
-                                    <td className="px-5 py-4">
-                                        <div className="flex justify-end gap-1">
-                                            <button
-                                                onClick={() => onEdit(p)}
-                                                title="Uredi"
-                                                className="rounded-lg p-2 text-slate-500 transition hover:bg-teal-50 hover:text-teal-700 dark:hover:bg-teal-950 dark:hover:text-teal-400"
-                                            >
-                                                <Pencil size={17} />
-                                            </button>
+                                    {imaAkcije && (
+                                        <td className="px-5 py-4">
+                                            <div className="flex justify-end gap-1">
+                                                {canUpdate && (
+                                                    <button
+                                                        onClick={() => onEdit(p)}
+                                                        title="Uredi"
+                                                        className="rounded-lg p-2 text-slate-500 transition hover:bg-teal-50 hover:text-teal-700 dark:hover:bg-teal-950 dark:hover:text-teal-400"
+                                                    >
+                                                        <Pencil size={17} />
+                                                    </button>
+                                                )}
 
-                                            <button
-                                                onClick={() => onDeactivate(p)}
-                                                title="Deaktiviraj"
-                                                className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400"
-                                            >
-                                                <Trash2 size={17} />
-                                            </button>
-                                        </div>
-                                    </td>
+                                                {canDeactivate && (
+                                                    <button
+                                                        onClick={() => onDeactivate(p)}
+                                                        title="Deaktiviraj"
+                                                        className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400"
+                                                    >
+                                                        <Trash2 size={17} />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </td>
+                                    )}
                                 </tr>
                             ))
                         )}

@@ -12,6 +12,8 @@ import profilRoutes from "./src/routes/profilRoute.js";
 import authRoutes from "./src/routes/authRoute.js";
 import dashboardRoute from "./src/routes/dashboardRoute.js";
 import terminiRoutes from "./src/routes/terminiRoute.js";
+import korisniciRoutes from "./src/routes/korisniciRoute.js";
+import uslugeRoutes from "./src/routes/uslugeRoute.js";
 
 const app = express();
 dotenv.config();
@@ -49,9 +51,11 @@ testDatabaseConnection();
 
 app.use("/api/pacijenti", pacijentiRoutes);
 app.use("/api/termini", terminiRoutes);
+app.use("/api/usluge", uslugeRoutes);
 app.use("/api/profil", profilRoutes);
 app.use("/api/auth",authRoutes);
 app.use("/api/dashboard", dashboardRoute);
+app.use("/api/korisnici", korisniciRoutes);
 
 app.get("/api/health", async (req, res) => {
     try {

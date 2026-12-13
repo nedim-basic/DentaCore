@@ -71,16 +71,7 @@ async getFormOptions() {
             },
           }
         : {}),
-      ...(search
-        ? {
-            Pacijenti: {
-              OR: [
-                { Ime: { contains: search } },
-                { Prezime: { contains: search } },
-              ],
-            },
-          }
-        : {}),
+      
       ...(search
         ? {
             Pacijenti: {

@@ -64,19 +64,36 @@ const authenticate = async (req, res, next) => {
 
     const dopustenjaMap = new Map();
 
-    // Standardna dopuštenja dodijeljenih uloga.
-    for (const stavka of korisnik.KorisniciUloge) {
-      for (const dozvola of stavka.Uloge.UlogeDopustenja) {
-        dopustenjaMap.set(dozvola.Dopustenja.Kod, true);
-      }
-    }
+    const administrator = korisnik.KorisniciUloge.some(
+      (stavka) => stavka.Uloge.Naziv === "Administrator"
+    );
 
-    // Pojedinačna dopuštenja imaju prednost.
-    for (const override of korisnik.KorisniciDopustenja) {
-      dopustenjaMap.set(
-        override.Dopustenja.Kod,
-        override.Dozvoljeno
-      );
+    if (administrator) {
+      // Administrator automatski dobija sva postojeća dopuštenja.
+      const svaDopustenja = await prisma.dopustenja.findMany({
+        select: {
+          Kod: true,
+        },
+      });
+
+      for (const dopustenje of svaDopustenja) {
+        dopustenjaMap.set(dopustenje.Kod, true);
+      }
+    } else {
+      // Standardna dopuštenja dodijeljenih uloga.
+      for (const stavka of korisnik.KorisniciUloge) {
+        for (const dozvola of stavka.Uloge.UlogeDopustenja) {
+          dopustenjaMap.set(dozvola.Dopustenja.Kod, true);
+        }
+      }
+
+      // Individualna dopuštenja imaju prednost.
+      for (const override of korisnik.KorisniciDopustenja) {
+        dopustenjaMap.set(
+          override.Dopustenja.Kod,
+          override.Dozvoljeno
+        );
+      }
     }
 
     const dopustenja = Array.from(dopustenjaMap.entries())
@@ -93,6 +110,8 @@ const authenticate = async (req, res, next) => {
 
     next();
   } catch (error) {
+    console.error("Greška autentifikacije:", error);
+
     return res.status(401).json({
       success: false,
       message: "Sesija je istekla ili nije validna.",

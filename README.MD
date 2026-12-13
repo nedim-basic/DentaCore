@@ -284,10 +284,11 @@ U projektu se primjenjuju osnovni sigurnosni mehanizmi:
 - [x] Implementacija dashboarda
 - [x] Osnovna struktura korisničkog profila
 - [x] Upravljanje terminima
-- [ ] Upravljanje zaposlenicima
+- [x] Autentifikacija i autorizacija
+- [x] Upravljanje zaposlenicima
+- [x] Upravljanje korisnicima i ulogama
 - [ ] Upravljanje zalihama
 - [ ] Finansijski modul
-- [ ] Upravljanje korisnicima i ulogama
 - [ ] Izvještaji i analitika
 
 ---
