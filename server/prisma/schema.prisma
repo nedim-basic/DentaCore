@@ -9,34 +9,144 @@ datasource db {
 }
 
 model Dijagnoze {
-  DijagnozaID Int        @id(map: "PK__Dijagnoz__F3E1E9C0B8C4859C") @default(autoincrement())
-  Sifra       String     @unique(map: "UQ__Dijagnoz__32DBC78F5078900D") @db.NVarChar(20)
-  Naziv       String     @db.NVarChar(160)
-  Opis        String?    @db.NVarChar(400)
-  Tretmani    Tretmani[]
+  DijagnozaID         Int                   @id(map: "PK__Dijagnoz__F3E1E9C0B8C4859C") @default(autoincrement())
+  Sifra               String                @unique(map: "UQ__Dijagnoz__32DBC78F5078900D") @db.NVarChar(20)
+  Naziv               String                @db.NVarChar(160)
+  Opis                String?               @db.NVarChar(400)
+  Tretmani            Tretmani[]
+  EvidencijeDijagnoza EvidencijeDijagnoza[]
+}
+
+model EvidencijeDijagnoza {
+  EvidencijaID       Int      @id @default(autoincrement())
+  KartonID           Int
+  PregledID          Int?
+  DijagnozaID        Int
+  ZubOznaka          String?  @db.NVarChar(10)
+  Napomena           String?  @db.NVarChar(500)
+  Aktivna            Boolean  @default(true)
+  DatumEvidentiranja DateTime @default(dbgenerated("sysdatetime()"))
+  KreiraoKorisnikID  Int?
+
+  MedicinskiKartoni MedicinskiKartoni @relation(fields: [KartonID], references: [KartonID], onDelete: NoAction, onUpdate: NoAction)
+  Pregledi          Pregledi?         @relation(fields: [PregledID], references: [PregledID], onDelete: NoAction, onUpdate: NoAction)
+  Dijagnoze         Dijagnoze         @relation(fields: [DijagnozaID], references: [DijagnozaID], onDelete: NoAction, onUpdate: NoAction)
+  KreiraoKorisnik   Korisnici?        @relation("KorisnikKreiraoDijagnozu", fields: [KreiraoKorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+
+  Historija HistorijaDijagnoza[]
+
+  @@index([KartonID], map: "IX_EvidencijeDijagnoza_Karton")
+  @@index([PregledID], map: "IX_EvidencijeDijagnoza_Pregled")
+  @@index([DijagnozaID], map: "IX_EvidencijeDijagnoza_Dijagnoza")
+}
+
+model HistorijaDijagnoza {
+  HistorijaID      Int      @id @default(autoincrement())
+  EvidencijaID     Int
+  KorisnikID       Int?
+  Akcija           String   @db.NVarChar(20)
+  StaraDijagnozaID Int?
+  NovaDijagnozaID  Int?
+  StariZubOznaka   String?  @db.NVarChar(10)
+  NoviZubOznaka    String?  @db.NVarChar(10)
+  StaraNapomena    String?  @db.NVarChar(500)
+  NovaNapomena     String?  @db.NVarChar(500)
+  Razlog           String?  @db.NVarChar(500)
+  DatumIzmjene     DateTime @default(dbgenerated("sysdatetime()"))
+
+  EvidencijeDijagnoza EvidencijeDijagnoza @relation(fields: [EvidencijaID], references: [EvidencijaID], onDelete: NoAction, onUpdate: NoAction)
+  Korisnik            Korisnici?          @relation("KorisnikIzmijenioDijagnozu", fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([EvidencijaID], map: "IX_HistorijaDijagnoza_Evidencija")
+}
+
+model Anamneze {
+  AnamnezaID         Int       @id @default(autoincrement())
+  KartonID           Int
+  KorisnikID         Int?
+  Vrsta              String    @db.NVarChar(30)
+  Naslov             String    @db.NVarChar(160)
+  Opis               String?   @db.NVarChar(1000)
+  Aktivna            Boolean   @default(true)
+  DatumEvidentiranja DateTime  @default(dbgenerated("sysdatetime()"))
+  DatumDeaktiviranja DateTime?
+
+  MedicinskiKartoni MedicinskiKartoni @relation(fields: [KartonID], references: [KartonID], onDelete: NoAction, onUpdate: NoAction)
+  Korisnici         Korisnici?        @relation("KorisnikEvidentiraoAnamnezu", fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+
+  Historija HistorijaAnamneze[]
+
+  @@index([KartonID], map: "IX_Anamneze_Karton")
+  @@index([Vrsta], map: "IX_Anamneze_Vrsta")
+  @@index([Aktivna], map: "IX_Anamneze_Aktivna")
+}
+
+model HistorijaAnamneze {
+  HistorijaID  Int      @id @default(autoincrement())
+  AnamnezaID   Int
+  KorisnikID   Int?
+  Akcija       String   @db.NVarChar(20)
+  StariNaslov  String?  @db.NVarChar(160)
+  NoviNaslov   String?  @db.NVarChar(160)
+  StariOpis    String?  @db.NVarChar(1000)
+  NoviOpis     String?  @db.NVarChar(1000)
+  Razlog       String?  @db.NVarChar(500)
+  DatumIzmjene DateTime @default(dbgenerated("sysdatetime()"))
+
+  Anamneze  Anamneze   @relation(fields: [AnamnezaID], references: [AnamnezaID], onDelete: NoAction, onUpdate: NoAction)
+  Korisnici Korisnici? @relation(fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([AnamnezaID], map: "IX_HistorijaAnamneze_Anamneza")
 }
 
 model Dobavljaci {
-  DobavljacID  Int      @id(map: "PK__Dobavlja__DE87BE19F9F1A2A9") @default(autoincrement())
-  Naziv        String   @db.NVarChar(140)
-  KontaktOsoba String?  @db.NVarChar(120)
-  Telefon      String?  @db.NVarChar(30)
-  Email        String?  @db.NVarChar(120)
-  Adresa       String?  @db.NVarChar(180)
-  Grad         String?  @db.NVarChar(80)
-  Zalihe       Zalihe[]
+  DobavljacID    Int                        @id(map: "PK__Dobavlja__DE87BE19F9F1A2A9") @default(autoincrement())
+  Naziv          String                     @db.NVarChar(140)
+  KontaktOsoba   String?                    @db.NVarChar(120)
+  Telefon        String?                    @db.NVarChar(30)
+  Email          String?                    @db.NVarChar(120)
+  Adresa         String?                    @db.NVarChar(180)
+  Grad           String?                    @db.NVarChar(80)
+  Zalihe         Zalihe[]
+  Nabavke        Nabavke[]
+  MapiranjaUvoza MapiranjaUvozaDobavljaca[]
+  uvoziNabavki  UvoziNabavki[]
+}
+
+model Proizvodjaci {
+  ProizvodjacID Int      @id @default(autoincrement())
+  Naziv         String   @unique @db.NVarChar(140)
+  WebStranica   String?  @db.NVarChar(200)
+  Aktivna       Boolean  @default(true)
+  DatumKreiranja DateTime @default(dbgenerated("sysdatetime()"))
+
+  Pakovanja PakovanjaZaliha[]
+
+  @@index([Aktivna], map: "IX_Proizvodjaci_Aktivna")
 }
 
 model Korisnici {
-  KorisnikID            Int                   @id(map: "PK__Korisnic__80B06D611A7D1CD4") @default(autoincrement())
-  ZaposlenikID          Int?
-  UlogaID               Int
-  KorisnickoIme         String                @unique(map: "UQ__Korisnic__992E6F9294E7CDCE") @db.NVarChar(60)
-  Email                 String                @unique(map: "UQ__Korisnic__A9D1053467CF2857") @db.NVarChar(120)
-  LozinkaHash           String                @db.NVarChar(255)
-  ProfilnaSlika         String?               @db.NVarChar(255)
-  Aktivan               Boolean               @default(true, map: "DF_Korisnici_Aktivan")
-  DatumKreiranja        DateTime              @default(dbgenerated("sysdatetime()"), map: "DF_Korisnici_Datum")
+  KorisnikID             Int                        @id(map: "PK__Korisnic__80B06D611A7D1CD4") @default(autoincrement())
+  ZaposlenikID           Int?
+  UlogaID                Int
+  KorisnickoIme          String                     @unique(map: "UQ__Korisnic__992E6F9294E7CDCE") @db.NVarChar(60)
+  Email                  String                     @unique(map: "UQ__Korisnic__A9D1053467CF2857") @db.NVarChar(120)
+  LozinkaHash            String                     @db.NVarChar(255)
+  ProfilnaSlika          String?                    @db.NVarChar(255)
+  Aktivan                Boolean                    @default(true, map: "DF_Korisnici_Aktivan")
+  DatumKreiranja         DateTime                   @default(dbgenerated("sysdatetime()"), map: "DF_Korisnici_Datum")
+  KreiraneInventure      Inventure[]
+  KreiraneNabavke        Nabavke[]
+  HistorijaZaliha        HistorijaZaliha[]
+  UvoziNabavki           UvoziNabavki[]
+  KreiranaMapiranjaUvoza MapiranjaUvozaDobavljaca[]
+
+  HistorijaAnamneze HistorijaAnamneze[]
+
+  HistorijaStanjaZuba   HistorijaStanjaZuba[] @relation("KorisnikIzmijenioStanjeZuba")
+  EvidentiraneAnamneze  Anamneze[]            @relation("KorisnikEvidentiraoAnamnezu")
+  DijagnozeKreirane     EvidencijeDijagnoza[] @relation("KorisnikKreiraoDijagnozu")
+  HistorijaDijagnoza    HistorijaDijagnoza[]  @relation("KorisnikIzmijenioDijagnozu")
   Uloge                 Uloge                 @relation(fields: [UlogaID], references: [UlogaID], onUpdate: NoAction, map: "FK_Korisnici_Uloge")
   Zaposlenici           Zaposlenici?          @relation(fields: [ZaposlenikID], references: [ZaposlenikID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Korisnici_Zaposlenici")
   PrometZaliha          PrometZaliha[]
@@ -46,15 +156,17 @@ model Korisnici {
 }
 
 model MedicinskiKartoni {
-  KartonID        Int       @id(map: "PK__Medicins__BC89931DC07D90D6") @default(autoincrement())
-  PacijentID      Int       @unique(map: "UQ__Medicins__7471C17CB345D950")
-  KrvnaGrupa      String?   @db.NVarChar(5)
-  Alergije        String?   @db.NVarChar(500)
-  HronicneBolesti String?   @db.NVarChar(500)
-  Terapija        String?   @db.NVarChar(500)
-  Napomena        String?
-  DatumAzuriranja DateTime  @default(dbgenerated("sysdatetime()"), map: "DF_Kartoni_Datum")
-  Pacijenti       Pacijenti @relation(fields: [PacijentID], references: [PacijentID], onUpdate: NoAction, map: "FK_Kartoni_Pacijenti")
+  KartonID            Int                   @id(map: "PK__Medicins__BC89931DC07D90D6") @default(autoincrement())
+  PacijentID          Int                   @unique(map: "UQ__Medicins__7471C17CB345D950")
+  KrvnaGrupa          String?               @db.NVarChar(5)
+  Alergije            String?               @db.NVarChar(500)
+  HronicneBolesti     String?               @db.NVarChar(500)
+  Terapija            String?               @db.NVarChar(500)
+  Napomena            String?
+  EvidencijeDijagnoza EvidencijeDijagnoza[]
+  Anamneze            Anamneze[]
+  DatumAzuriranja     DateTime              @default(dbgenerated("sysdatetime()"), map: "DF_Kartoni_Datum")
+  Pacijenti           Pacijenti             @relation(fields: [PacijentID], references: [PacijentID], onUpdate: NoAction, map: "FK_Kartoni_Pacijenti")
 }
 
 model Pacijenti {
@@ -66,7 +178,7 @@ model Pacijenti {
   Telefon           String             @db.NVarChar(30)
   Email             String?            @db.NVarChar(120)
   Adresa            String?            @db.NVarChar(160)
-  Grad              String             @default("N'Zenica'", map: "DF_Pacijenti_Grad") @db.NVarChar(80)
+  Grad              String             @default("Zenica", map: "DF_Pacijenti_Grad") @db.NVarChar(80)
   DatumRegistracije DateTime           @default(dbgenerated("CONVERT([date],getdate())"), map: "DF_Pacijenti_Registracija") @db.Date
   Napomena          String?            @db.NVarChar(500)
   Aktivan           Boolean            @default(true, map: "DF_Pacijenti_Aktivan")
@@ -75,6 +187,7 @@ model Pacijenti {
   StanjeZuba        StanjeZuba[]
   Termini           Termini[]
   Tretmani          Tretmani[]
+  Pregledi          Pregledi[]
 
   @@index([Prezime, Ime], map: "IX_Pacijenti_Prezime")
 }
@@ -90,15 +203,42 @@ model Placanja {
 }
 
 model PrometZaliha {
-  PrometID   Int        @id(map: "PK__PrometZa__D75D1EA65856F30F") @default(autoincrement())
-  ArtikalID  Int
-  KorisnikID Int?
-  Datum      DateTime   @default(dbgenerated("sysdatetime()"), map: "DF_PrometZaliha_Datum")
-  Tip        String     @db.NVarChar(20)
-  Kolicina   Decimal    @db.Decimal(10, 2)
-  Napomena   String?    @db.NVarChar(250)
-  Korisnici  Korisnici? @relation(fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction, map: "FK_PrometZaliha_Korisnici")
-  Zalihe     Zalihe     @relation(fields: [ArtikalID], references: [ArtikalID], onUpdate: NoAction, map: "FK_PrometZaliha_Zalihe")
+  PrometID        Int     @id(map: "PK__PrometZa__D75D1EA65856F30F") @default(autoincrement())
+  ArtikalID       Int
+  KorisnikID      Int?
+  NabavkaID       Int?
+  PregledID       Int?
+  IzvorniPrometID Int?
+  StavkaOtpisaID  Int?
+  // Ulaz ili Izlaz; Kolicina se uvijek cuva kao pozitivna vrijednost.
+  Smjer           String? @db.NVarChar(10)
+
+  Datum           DateTime @default(dbgenerated("sysdatetime()"), map: "DF_PrometZaliha_Datum")
+  Tip             String   @db.NVarChar(20)
+  Kolicina        Decimal  @db.Decimal(18, 6)
+  Napomena        String?  @db.NVarChar(250)
+  RazlogKorekcije String?  @db.NVarChar(500)
+  InventuraID     Int?
+
+  Inventure Inventure? @relation(fields: [InventuraID], references: [InventuraID], onDelete: NoAction, onUpdate: NoAction)
+  Korisnici Korisnici? @relation(fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction, map: "FK_PrometZaliha_Korisnici")
+  Zalihe    Zalihe     @relation(fields: [ArtikalID], references: [ArtikalID], onUpdate: NoAction, map: "FK_PrometZaliha_Zalihe")
+
+  Nabavke      Nabavke?            @relation(fields: [NabavkaID], references: [NabavkaID], onDelete: NoAction, onUpdate: NoAction)
+  Pregledi     Pregledi?           @relation(fields: [PregledID], references: [PregledID], onDelete: NoAction, onUpdate: NoAction)
+  StavkaOtpisa OtpisiZalihaStavke? @relation(fields: [StavkaOtpisaID], references: [StavkaOtpisaID], onDelete: NoAction, onUpdate: NoAction)
+
+  IzvorniPromet PrometZaliha?  @relation("PrometKorekcije", fields: [IzvorniPrometID], references: [PrometID], onDelete: NoAction, onUpdate: NoAction)
+  Korekcije     PrometZaliha[] @relation("PrometKorekcije")
+
+  @@index([NabavkaID], map: "IX_PrometZaliha_Nabavka")
+  @@index([PregledID], map: "IX_PrometZaliha_Pregled")
+  @@index([IzvorniPrometID], map: "IX_PrometZaliha_IzvorniPromet")
+  @@index([Datum], map: "IX_PrometZaliha_Datum")
+  @@index([Tip], map: "IX_PrometZaliha_Tip")
+  @@index([InventuraID], map: "IX_PrometZaliha_Inventura")
+  @@index([StavkaOtpisaID], map: "IX_PrometZaliha_StavkaOtpisa")
+  @@index([ArtikalID], map: "IX_PrometZaliha_Artikal")
 }
 
 model Racuni {
@@ -112,6 +252,8 @@ model Racuni {
   Status         String         @db.NVarChar(20)
   Napomena       String?        @db.NVarChar(300)
   Placanja       Placanja[]
+  PregledID      Int?
+  Pregledi       Pregledi?      @relation(fields: [PregledID], references: [PregledID], onDelete: NoAction, onUpdate: NoAction)
   Pacijenti      Pacijenti      @relation(fields: [PacijentID], references: [PacijentID], onUpdate: NoAction, map: "FK_Racuni_Pacijenti")
   Termini        Termini?       @relation(fields: [TerminID], references: [TerminID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Racuni_Termini")
   StavkeRacuna   StavkeRacuna[]
@@ -130,15 +272,41 @@ model Smjene {
 }
 
 model StanjeZuba {
-  StanjeZubaID  Int       @id(map: "PK__StanjeZu__EEE02F05EF5C0C1F") @default(autoincrement())
+  StanjeZubaID  Int                   @id(map: "PK__StanjeZu__EEE02F05EF5C0C1F") @default(autoincrement())
   PacijentID    Int
-  OznakaZuba    String    @db.NVarChar(5)
-  Status        String    @db.NVarChar(40)
-  Napomena      String?   @db.NVarChar(300)
-  DatumPregleda DateTime  @db.Date
-  Pacijenti     Pacijenti @relation(fields: [PacijentID], references: [PacijentID], onUpdate: NoAction, map: "FK_StanjeZuba_Pacijenti")
+  OznakaZuba    String                @db.NVarChar(5)
+  Status        String                @db.NVarChar(40)
+  Napomena      String?               @db.NVarChar(300)
+  DatumPregleda DateTime              @db.Date
+  Historija     HistorijaStanjaZuba[]
+
+  Pacijenti Pacijenti @relation(fields: [PacijentID], references: [PacijentID], onUpdate: NoAction, map: "FK_StanjeZuba_Pacijenti")
 
   @@unique([PacijentID, OznakaZuba], map: "UQ_StanjeZuba_Pacijent_Zub")
+}
+
+model HistorijaStanjaZuba {
+  HistorijaID   Int      @id @default(autoincrement())
+  StanjeZubaID  Int
+  KorisnikID    Int?
+  PregledID     Int?
+  Akcija        String   @db.NVarChar(20)
+  StariStatus   String?  @db.NVarChar(40)
+  NoviStatus    String?  @db.NVarChar(40)
+  StaraNapomena String?  @db.NVarChar(300)
+  NovaNapomena  String?  @db.NVarChar(300)
+  Razlog        String?  @db.NVarChar(500)
+  DatumIzmjene  DateTime @default(dbgenerated("sysdatetime()"))
+
+  StanjeZuba StanjeZuba @relation(fields: [StanjeZubaID], references: [StanjeZubaID], onDelete: NoAction, onUpdate: NoAction)
+
+  Korisnik Korisnici? @relation("KorisnikIzmijenioStanjeZuba", fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+
+  Pregled Pregledi? @relation(fields: [PregledID], references: [PregledID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([StanjeZubaID], map: "IX_HistorijaStanjaZuba_Stanje")
+  @@index([PregledID], map: "IX_HistorijaStanjaZuba_Pregled")
+  @@index([DatumIzmjene], map: "IX_HistorijaStanjaZuba_Datum")
 }
 
 model StavkeRacuna {
@@ -169,28 +337,62 @@ model Termini {
   Usluge         Usluge      @relation(fields: [UslugaID], references: [UslugaID], onUpdate: NoAction, map: "FK_Termini_Usluge")
   Zaposlenici    Zaposlenici @relation(fields: [ZaposlenikID], references: [ZaposlenikID], onUpdate: NoAction, map: "FK_Termini_Zaposlenici")
   Tretmani       Tretmani[]
+  Pregledi       Pregledi[]
 
   @@index([PacijentID], map: "IX_Termini_Pacijent")
   @@index([Pocetak], map: "IX_Termini_Pocetak")
 }
 
 model Tretmani {
-  TretmanID    Int         @id(map: "PK__Tretmani__B56E2F6D612AD98F") @default(autoincrement())
+  TretmanID    Int      @id(map: "PK__Tretmani__B56E2F6D612AD98F") @default(autoincrement())
   PacijentID   Int
   ZaposlenikID Int
   TerminID     Int?
   DijagnozaID  Int?
   UslugaID     Int
-  Datum        DateTime    @db.Date
-  ZubOznaka    String?     @db.NVarChar(10)
-  Opis         String?     @db.NVarChar(500)
-  Cijena       Decimal     @db.Decimal(10, 2)
-  Status       String      @db.NVarChar(25)
-  Dijagnoze    Dijagnoze?  @relation(fields: [DijagnozaID], references: [DijagnozaID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Tretmani_Dijagnoze")
-  Pacijenti    Pacijenti   @relation(fields: [PacijentID], references: [PacijentID], onUpdate: NoAction, map: "FK_Tretmani_Pacijenti")
-  Termini      Termini?    @relation(fields: [TerminID], references: [TerminID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Tretmani_Termini")
-  Usluge       Usluge      @relation(fields: [UslugaID], references: [UslugaID], onUpdate: NoAction, map: "FK_Tretmani_Usluge")
-  Zaposlenici  Zaposlenici @relation(fields: [ZaposlenikID], references: [ZaposlenikID], onUpdate: NoAction, map: "FK_Tretmani_Zaposlenici")
+  Datum        DateTime @db.Date
+  ZubOznaka    String?  @db.NVarChar(10)
+  Opis         String?  @db.NVarChar(500)
+  Cijena       Decimal  @db.Decimal(10, 2)
+  Status       String   @db.NVarChar(25)
+  PregledID    Int?
+
+  Pregledi    Pregledi?   @relation(fields: [PregledID], references: [PregledID], onDelete: NoAction, onUpdate: NoAction)
+  Dijagnoze   Dijagnoze?  @relation(fields: [DijagnozaID], references: [DijagnozaID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Tretmani_Dijagnoze")
+  Pacijenti   Pacijenti   @relation(fields: [PacijentID], references: [PacijentID], onUpdate: NoAction, map: "FK_Tretmani_Pacijenti")
+  Termini     Termini?    @relation(fields: [TerminID], references: [TerminID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Tretmani_Termini")
+  Usluge      Usluge      @relation(fields: [UslugaID], references: [UslugaID], onUpdate: NoAction, map: "FK_Tretmani_Usluge")
+  Zaposlenici Zaposlenici @relation(fields: [ZaposlenikID], references: [ZaposlenikID], onUpdate: NoAction, map: "FK_Tretmani_Zaposlenici")
+}
+
+model Pregledi {
+  PregledID           Int                   @id @default(autoincrement())
+  PacijentID          Int
+  ZaposlenikID        Int
+  TerminID            Int?
+  Datum               DateTime              @default(dbgenerated("sysdatetime()"))
+  DatumZavrsetka      DateTime?
+  DatumStorniranja    DateTime?
+  Status              String                @default("Nacrt") @db.NVarChar(20)
+  NapomenaStomatologa String?               @db.NVarChar(1000)
+  RazlogStorniranja   String?               @db.NVarChar(500)
+  DatumKreiranja      DateTime              @default(dbgenerated("sysdatetime()"))
+  EvidencijeDijagnoza EvidencijeDijagnoza[]
+  HistorijaStanjaZuba HistorijaStanjaZuba[]
+
+  PrometZaliha PrometZaliha[]
+  OtpisiZaliha OtpisiZalihaStavke[]
+
+  Pacijenti   Pacijenti   @relation(fields: [PacijentID], references: [PacijentID], onDelete: NoAction, onUpdate: NoAction)
+  Zaposlenici Zaposlenici @relation(fields: [ZaposlenikID], references: [ZaposlenikID], onDelete: NoAction, onUpdate: NoAction)
+  Termini     Termini?    @relation(fields: [TerminID], references: [TerminID], onDelete: NoAction, onUpdate: NoAction)
+  Tretmani    Tretmani[]
+  Racuni      Racuni[]
+
+  @@index([PacijentID], map: "IX_Pregledi_Pacijent")
+  @@index([ZaposlenikID], map: "IX_Pregledi_Zaposlenik")
+  @@index([Datum], map: "IX_Pregledi_Datum")
+  @@index([Status], map: "IX_Pregledi_Status")
 }
 
 model Uloge {
@@ -203,29 +405,324 @@ model Uloge {
 }
 
 model Usluge {
-  UslugaID       Int            @id(map: "PK__Usluge__0BE5E7CFD6068C2C") @default(autoincrement())
-  Naziv          String         @unique(map: "UQ__Usluge__603E814602066E7C") @db.NVarChar(120)
-  Opis           String?        @db.NVarChar(300)
-  TrajanjeMinuta Int            @db.SmallInt
-  Cijena         Decimal        @db.Decimal(10, 2)
-  Aktivna        Boolean        @default(true, map: "DF_Usluge_Aktivna")
-  StavkeRacuna   StavkeRacuna[]
-  Termini        Termini[]
-  Tretmani       Tretmani[]
+  UslugaID        Int               @id(map: "PK__Usluge__0BE5E7CFD6068C2C") @default(autoincrement())
+  Naziv           String            @unique(map: "UQ__Usluge__603E814602066E7C") @db.NVarChar(120)
+  Opis            String?           @db.NVarChar(300)
+  TrajanjeMinuta  Int               @db.SmallInt
+  Cijena          Decimal           @db.Decimal(10, 2)
+  Aktivna         Boolean           @default(true, map: "DF_Usluge_Aktivna")
+  StavkeRacuna    StavkeRacuna[]
+  Termini         Termini[]
+  Tretmani        Tretmani[]
+  NormativiZaliha NormativiZaliha[]
+}
+
+model Nabavke {
+  NabavkaID         Int             @id @default(autoincrement())
+  BrojNabavke       String          @unique @db.NVarChar(30)
+  DobavljacID       Int
+  KorisnikID        Int
+  BrojFakture       String?         @db.NVarChar(80)
+  BrojOtpremnice    String?         @db.NVarChar(80)
+  DatumNabavke      DateTime?       @db.Date
+  DatumPrijema      DateTime        @default(dbgenerated("sysdatetime()")) @db.Date
+  IznosBezPDV       Decimal         @default(0) @db.Decimal(18, 2)
+  IznosPopusta      Decimal         @default(0) @db.Decimal(18, 2)
+  IznosPDV          Decimal         @default(0) @db.Decimal(18, 2)
+  UkupanIznos       Decimal         @default(0) @db.Decimal(18, 2)
+  NacinPlacanja     String?         @db.NVarChar(30)
+  StatusPlacanja    String          @default("Neplaceno") @db.NVarChar(20)
+  Status            String          @default("Nacrt") @db.NVarChar(20)
+  Napomena          String?         @db.NVarChar(1000)
+  DokumentPutanja   String?         @db.NVarChar(500)
+  DatumKreiranja    DateTime        @default(dbgenerated("sysdatetime()"))
+  DatumPotvrde      DateTime?
+  DatumStorniranja  DateTime?
+  RazlogStorniranja String?         @db.NVarChar(500)
+  Stavke            NabavkeStavke[]
+  PrometZaliha      PrometZaliha[]
+  Uvozi             UvoziNabavki[]
+
+  Dobavljaci Dobavljaci @relation(fields: [DobavljacID], references: [DobavljacID], onDelete: NoAction, onUpdate: NoAction)
+  Korisnici  Korisnici  @relation(fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([DobavljacID], map: "IX_Nabavke_Dobavljac")
+  @@index([KorisnikID], map: "IX_Nabavke_Korisnik")
+  @@index([DatumPrijema], map: "IX_Nabavke_DatumPrijema")
+  @@index([Status], map: "IX_Nabavke_Status")
+  @@index([DatumStorniranja], map: "IX_Nabavke_DatumStorniranja")
+}
+
+model NabavkeStavke {
+  StavkaID    Int  @id @default(autoincrement())
+  NabavkaID   Int
+  ArtikalID   Int
+  PakovanjeID Int?
+
+  NazivArtikla   String  @db.NVarChar(140)
+  NazivPakovanja String? @db.NVarChar(80)
+  NazivProizvodjaca String? @db.NVarChar(140)
+
+  KolicinaPakovanja Decimal @default(0) @db.Decimal(18, 4)
+  FaktorKonverzije  Decimal @default(1) @db.Decimal(18, 6)
+  KolicinaOsnovna   Decimal @db.Decimal(18, 6)
+
+  // JedinicnaCijena je cijena odabranog pakovanja; bez pakovanja cijena osnovne jedinice.
+  JedinicnaCijena Decimal @db.Decimal(18, 6)
+  Popust          Decimal @default(0) @db.Decimal(18, 2) // novcani iznos popusta na stavci
+  StopaPDV        Decimal @default(0) @db.Decimal(5, 2) // procenat PDV-a
+  PDV             Decimal @default(0) @db.Decimal(18, 2) // novcani iznos PDV-a
+  UkupanIznos     Decimal @db.Decimal(18, 2)
+  JedinicaMjere   String  @db.NVarChar(30)
+
+  Napomena String? @db.NVarChar(300)
+
+  Nabavke Nabavke @relation(fields: [NabavkaID], references: [NabavkaID], onDelete: NoAction, onUpdate: NoAction)
+  Zalihe  Zalihe  @relation(fields: [ArtikalID], references: [ArtikalID], onDelete: NoAction, onUpdate: NoAction)
+
+  PakovanjaZaliha PakovanjaZaliha? @relation(fields: [PakovanjeID], references: [PakovanjeID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([NabavkaID], map: "IX_NabavkeStavke_Nabavka")
+  @@index([ArtikalID], map: "IX_NabavkeStavke_Artikal")
+  @@index([PakovanjeID], map: "IX_NabavkeStavke_Pakovanje")
 }
 
 model Zalihe {
-  ArtikalID         Int            @id(map: "PK__Zalihe__2D92823A79D11B5A") @default(autoincrement())
-  DobavljacID       Int?
-  Naziv             String         @db.NVarChar(140)
-  Kategorija        String         @db.NVarChar(80)
-  JedinicaMjere     String         @db.NVarChar(30)
-  Kolicina          Decimal        @default(0, map: "DF_Zalihe_Kolicina") @db.Decimal(10, 2)
-  MinimalnaKolicina Decimal        @default(1, map: "DF_Zalihe_Min") @db.Decimal(10, 2)
-  NabavnaCijena     Decimal        @db.Decimal(10, 2)
-  DatumIsteka       DateTime?      @db.Date
-  PrometZaliha      PrometZaliha[]
-  Dobavljaci        Dobavljaci?    @relation(fields: [DobavljacID], references: [DobavljacID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Zalihe_Dobavljaci")
+  ArtikalID       Int    @id(map: "PK__Zalihe__2D92823A79D11B5A") @default(autoincrement())
+  DobavljacID     Int?
+  KategorijaID    Int?
+  JedinicaMjereID Int?
+  Naziv           String @db.NVarChar(140)
+
+  // Privremeno zadržavamo radi postojećih podataka.
+  Kategorija    String @db.NVarChar(80)
+  JedinicaMjere String @db.NVarChar(30)
+
+  // Kolicina i MinimalnaKolicina uvijek se vode u osnovnoj jedinici mjere.
+  Kolicina           Decimal   @default(0, map: "DF_Zalihe_Kolicina") @db.Decimal(18, 6)
+  MinimalnaKolicina  Decimal   @default(1, map: "DF_Zalihe_Min") @db.Decimal(18, 6)
+  // Ponderisana prosjecna nabavna cijena po osnovnoj jedinici mjere.
+  NabavnaCijena      Decimal   @default(0) @db.Decimal(18, 6)
+  Aktivan            Boolean   @default(true)
+  DatumDeaktiviranja DateTime?
+  // Zadrzano radi kompatibilnosti sa postojecim podacima; ne koristi se za LOT/rokove u novom modulu.
+  DatumIsteka        DateTime? @db.Date
+
+  PrometZaliha    PrometZaliha[]
+  Pakovanja       PakovanjaZaliha[]
+  NormativiZaliha NormativiZaliha[]
+  StavkeNabavke   NabavkeStavke[]
+  StavkeInventure StavkeInventure[]
+  Historija       HistorijaZaliha[]
+  OtpisiZaliha    OtpisiZalihaStavke[]
+
+  Dobavljaci       Dobavljaci?       @relation(fields: [DobavljacID], references: [DobavljacID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Zalihe_Dobavljaci")
+  KategorijeZaliha KategorijeZaliha? @relation(fields: [KategorijaID], references: [KategorijaID], onDelete: NoAction, onUpdate: NoAction)
+  JediniceMjere    JediniceMjere?    @relation(fields: [JedinicaMjereID], references: [JedinicaMjereID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([KategorijaID], map: "IX_Zalihe_Kategorija")
+  @@index([JedinicaMjereID], map: "IX_Zalihe_JedinicaMjere")
+  @@index([Aktivan], map: "IX_Zalihe_Aktivan")
+  @@index([DobavljacID], map: "IX_Zalihe_Dobavljac")
+}
+
+model OtpisiZalihaStavke {
+  StavkaOtpisaID Int @id @default(autoincrement())
+  PregledID      Int
+  ArtikalID      Int
+  NazivArtikla String @db.NVarChar(140)
+
+  PredlozenaKolicina Decimal @default(0) @db.Decimal(18, 6)
+  StvarnaKolicina    Decimal @db.Decimal(18, 6)
+
+  JedinicaMjere    String  @db.NVarChar(30)
+  JedinicnaCijena  Decimal @db.Decimal(18, 6)
+  UkupnaVrijednost Decimal @db.Decimal(18, 2)
+
+  Napomena       String?  @db.NVarChar(300)
+  DatumKreiranja DateTime @default(dbgenerated("sysdatetime()"))
+
+  PrometZaliha PrometZaliha[]
+  Pregledi     Pregledi       @relation(fields: [PregledID], references: [PregledID], onDelete: NoAction, onUpdate: NoAction)
+  Zalihe       Zalihe         @relation(fields: [ArtikalID], references: [ArtikalID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([PregledID], map: "IX_OtpisiZaliha_Pregled")
+  @@index([ArtikalID], map: "IX_OtpisiZaliha_Artikal")
+}
+model KategorijeZaliha {
+  KategorijaID   Int      @id @default(autoincrement())
+  Naziv          String   @unique @db.NVarChar(80)
+  Opis           String?  @db.NVarChar(300)
+  Aktivna        Boolean  @default(true)
+  DatumKreiranja DateTime @default(dbgenerated("sysdatetime()"))
+
+  Zalihe    Zalihe[]
+  Historija HistorijaZaliha[]
+
+  @@index([Aktivna], map: "IX_KategorijeZaliha_Aktivna")
+}
+model JediniceMjere {
+  JedinicaMjereID Int      @id @default(autoincrement())
+  Naziv           String   @db.NVarChar(60)
+  Oznaka          String   @unique @db.NVarChar(15)
+  Aktivna         Boolean  @default(true)
+  DatumKreiranja  DateTime @default(dbgenerated("sysdatetime()"))
+
+  Zalihe    Zalihe[]
+  Historija HistorijaZaliha[]
+}
+
+model PakovanjaZaliha {
+  PakovanjeID      Int      @id @default(autoincrement())
+  ArtikalID        Int
+  Naziv            String   @db.NVarChar(80)
+  FaktorKonverzije Decimal  @db.Decimal(18, 6)
+  Aktivno          Boolean  @default(true)
+  DatumKreiranja   DateTime @default(dbgenerated("sysdatetime()"))
+  ProizvodjacID Int?
+  Proizvodjaci  Proizvodjaci? @relation(fields: [ProizvodjacID], references: [ProizvodjacID], onDelete: NoAction, onUpdate: NoAction)
+
+  StavkeNabavke NabavkeStavke[]
+  Zalihe        Zalihe            @relation(fields: [ArtikalID], references: [ArtikalID], onDelete: NoAction, onUpdate: NoAction)
+  Historija     HistorijaZaliha[]
+  @@unique([ArtikalID, Naziv], map: "UQ_PakovanjaZaliha_Artikal_Naziv")
+  @@index([ArtikalID], map: "IX_PakovanjaZaliha_Artikal")
+  @@index([ProizvodjacID], map: "IX_PakovanjaZaliha_Proizvodjac")
+}
+
+
+model NormativiZaliha {
+  NormativID      Int      @id @default(autoincrement())
+  UslugaID        Int
+  ArtikalID       Int
+  Kolicina        Decimal  @db.Decimal(18, 6)
+  Napomena        String?  @db.NVarChar(300)
+  Aktivan         Boolean  @default(true)
+  DatumKreiranja  DateTime @default(dbgenerated("sysdatetime()"))
+  DatumAzuriranja DateTime @updatedAt
+
+  Usluge Usluge @relation(fields: [UslugaID], references: [UslugaID], onDelete: NoAction, onUpdate: NoAction)
+  Zalihe Zalihe @relation(fields: [ArtikalID], references: [ArtikalID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([UslugaID, ArtikalID], map: "UQ_NormativiZaliha_Usluga_Artikal")
+  @@index([UslugaID], map: "IX_NormativiZaliha_Usluga")
+  @@index([ArtikalID], map: "IX_NormativiZaliha_Artikal")
+}
+
+model HistorijaZaliha {
+  HistorijaID     Int  @id @default(autoincrement())
+  ArtikalID       Int?
+  PakovanjeID     Int?
+  KorisnikID      Int?
+  KategorijaID    Int?
+  JedinicaMjereID Int?
+
+  Akcija          String  @db.NVarChar(30)
+  Polje           String? @db.NVarChar(80)
+  StaraVrijednost String? @db.NVarChar(1000)
+  NovaVrijednost  String? @db.NVarChar(1000)
+  Razlog          String? @db.NVarChar(500)
+
+  DatumIzmjene DateTime @default(dbgenerated("sysdatetime()"))
+
+  Zalihe          Zalihe?          @relation(fields: [ArtikalID], references: [ArtikalID], onDelete: NoAction, onUpdate: NoAction)
+  PakovanjaZaliha PakovanjaZaliha? @relation(fields: [PakovanjeID], references: [PakovanjeID], onDelete: NoAction, onUpdate: NoAction)
+  Korisnici       Korisnici?       @relation(fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+  KategorijeZaliha KategorijeZaliha? @relation(fields: [KategorijaID], references: [KategorijaID], onDelete: NoAction, onUpdate: NoAction)
+  JediniceMjere   JediniceMjere?   @relation(fields: [JedinicaMjereID], references: [JedinicaMjereID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([ArtikalID], map: "IX_HistorijaZaliha_Artikal")
+  @@index([PakovanjeID], map: "IX_HistorijaZaliha_Pakovanje")
+  @@index([KorisnikID], map: "IX_HistorijaZaliha_Korisnik")
+  @@index([DatumIzmjene], map: "IX_HistorijaZaliha_Datum")
+  @@index([KategorijaID], map: "IX_HistorijaZaliha_Kategorija")
+  @@index([JedinicaMjereID], map: "IX_HistorijaZaliha_JedinicaMjere")
+}
+
+model Inventure {
+  InventuraID    Int       @id @default(autoincrement())
+  BrojInventure  String    @unique @db.NVarChar(30)
+  KorisnikID     Int
+  Datum          DateTime  @default(dbgenerated("sysdatetime()")) @db.Date
+  Status         String    @default("Nacrt") @db.NVarChar(20)
+  Napomena       String?   @db.NVarChar(500)
+  DatumPotvrde   DateTime?
+  RazlogStorniranja String? @db.NVarChar(500)
+  DatumStorniranja  DateTime?
+  DatumKreiranja DateTime  @default(dbgenerated("sysdatetime()"))
+
+  Korisnici    Korisnici         @relation(fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+  Stavke       StavkeInventure[]
+  PrometZaliha PrometZaliha[]
+
+  @@index([KorisnikID], map: "IX_Inventure_Korisnik")
+  @@index([Datum], map: "IX_Inventure_Datum")
+  @@index([Status], map: "IX_Inventure_Status")
+}
+
+model StavkeInventure {
+  StavkaID    Int @id @default(autoincrement())
+  InventuraID Int
+  ArtikalID   Int
+  NazivArtikla String @db.NVarChar(140)
+  JedinicaMjere String @db.NVarChar(30)
+
+  SistemskaKolicina Decimal  @db.Decimal(18, 6)
+  StvarnaKolicina   Decimal? @db.Decimal(18, 6)
+  Razlika           Decimal? @db.Decimal(18, 6)
+
+  Napomena      String?   @db.NVarChar(300)
+  DatumBrojanja DateTime?
+
+  Inventure Inventure @relation(fields: [InventuraID], references: [InventuraID], onDelete: NoAction, onUpdate: NoAction)
+  Zalihe    Zalihe    @relation(fields: [ArtikalID], references: [ArtikalID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([InventuraID, ArtikalID], map: "UQ_StavkeInventure_Inventura_Artikal")
+  @@index([ArtikalID], map: "IX_StavkeInventure_Artikal")
+}
+
+// Evidencija uvoza cuva originalni fajl i sirove parsirane podatke prije potvrde nabavke.
+model UvoziNabavki {
+  UvozID        Int       @id @default(autoincrement())
+  NabavkaID     Int?
+  DobavljacID   Int?
+  KorisnikID    Int
+  NazivFajla    String    @db.NVarChar(255)
+  PutanjaFajla  String?   @db.NVarChar(500)
+  FormatFajla   String    @db.NVarChar(10)
+  IzvorniPodaci String?   @db.NVarChar(Max)
+  Status        String    @default("Uvezen") @db.NVarChar(20)
+  DatumUvoza    DateTime  @default(dbgenerated("sysdatetime()"))
+  DatumPotvrde  DateTime?
+  Napomena      String?   @db.NVarChar(500)
+
+  Nabavke    Nabavke?    @relation(fields: [NabavkaID], references: [NabavkaID], onDelete: NoAction, onUpdate: NoAction)
+  Dobavljaci Dobavljaci? @relation(fields: [DobavljacID], references: [DobavljacID], onDelete: NoAction, onUpdate: NoAction)
+  Korisnici  Korisnici   @relation(fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([NabavkaID], map: "IX_UvoziNabavki_Nabavka")
+  @@index([DobavljacID], map: "IX_UvoziNabavki_Dobavljac")
+  @@index([KorisnikID], map: "IX_UvoziNabavki_Korisnik")
+  @@index([DatumUvoza], map: "IX_UvoziNabavki_Datum")
+}
+
+// Predlozak mapiranja kolona za ponovljene uvoze od istog dobavljaca.
+model MapiranjaUvozaDobavljaca {
+  MapiranjeID     Int      @id @default(autoincrement())
+  DobavljacID     Int
+  KorisnikID      Int?
+  Naziv           String   @db.NVarChar(120)
+  MapiranjeKolona String   @db.NVarChar(Max)
+  Aktivno         Boolean  @default(true)
+  DatumKreiranja  DateTime @default(dbgenerated("sysdatetime()"))
+  DatumAzuriranja DateTime @updatedAt
+
+  Dobavljaci Dobavljaci @relation(fields: [DobavljacID], references: [DobavljacID], onDelete: NoAction, onUpdate: NoAction)
+  Korisnici  Korisnici? @relation(fields: [KorisnikID], references: [KorisnikID], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([DobavljacID, Naziv], map: "UQ_MapiranjaUvozaDobavljaca_Dobavljac_Naziv")
+  @@index([DobavljacID], map: "IX_MapiranjaUvozaDobavljaca_Dobavljac")
+  @@index([Aktivno], map: "IX_MapiranjaUvozaDobavljaca_Aktivno")
 }
 
 model Zaposlenici {
@@ -242,6 +739,7 @@ model Zaposlenici {
   Smjene          Smjene[]
   Termini         Termini[]
   Tretmani        Tretmani[]
+  Pregledi        Pregledi[]
 }
 
 model Dopustenja {

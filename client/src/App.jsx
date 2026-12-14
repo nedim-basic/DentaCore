@@ -21,6 +21,7 @@ import Login from "./Pages/Login";
 import Termini from "./Pages/Termini";
 import Korisnici from "./Pages/Korisnici";
 import Usluge from "./Pages/Usluge";
+import Zalihe from "./Pages/Zalihe";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -60,6 +61,10 @@ const router = createBrowserRouter(
           {/* Termini */}
           <Route element={<ProtectedRoute permission="termini.view" />}>
             <Route path="termini" element={<Termini />} />
+          </Route>
+          {/* Zalihe */}
+          <Route element={<ProtectedRoute permission="zalihe.view" />}>
+            <Route path="zalihe" element={<Zalihe />} />
           </Route>
 
           {/* Korisnici */}

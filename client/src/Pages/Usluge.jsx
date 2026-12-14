@@ -1,4 +1,3 @@
-
 import { useState, useCallback, useEffect } from "react";
 import {
   Search,
@@ -121,8 +120,7 @@ const Usluge = () => {
       } else {
         await loadUsluge();
       }
-    }
-     finally {
+    } finally {
       setSaving(false);
     }
   };
@@ -133,9 +131,7 @@ const Usluge = () => {
       return;
     }
 
-    const confirmed = window.confirm(
-      `Deaktivirati uslugu "${usluga.Naziv}"?`
-    );
+    const confirmed = window.confirm(`Deaktivirati uslugu "${usluga.Naziv}"?`);
 
     if (!confirmed) return;
 
@@ -155,13 +151,10 @@ const Usluge = () => {
   return (
     <div className="min-h-screen h-fit w-full space-y-6 rounded-lg bg-slate-50 p-6 text-lg text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white">
       <div className="w-full space-y-6">
-
         {/* Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              Usluge
-            </h1>
+            <h1 className="text-2xl font-bold tracking-tight">Usluge</h1>
 
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               Upravljanje stomatološkim uslugama, cijenama i trajanjem.
@@ -189,9 +182,7 @@ const Usluge = () => {
                   Ukupno usluga
                 </p>
 
-                <h2 className="mt-2 text-3xl font-bold">
-                  {pagination.total}
-                </h2>
+                <h2 className="mt-2 text-3xl font-bold">{pagination.total}</h2>
               </div>
 
               <div className="rounded-xl bg-teal-50 p-3 text-teal-600 dark:bg-teal-950 dark:text-teal-400">
@@ -207,9 +198,7 @@ const Usluge = () => {
                   Rezultati na stranici
                 </p>
 
-                <h2 className="mt-2 text-3xl font-bold">
-                  {usluge.length}
-                </h2>
+                <h2 className="mt-2 text-3xl font-bold">{usluge.length}</h2>
               </div>
 
               <div className="rounded-xl bg-blue-50 p-3 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
