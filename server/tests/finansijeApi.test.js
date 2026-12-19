@@ -8,7 +8,7 @@ import { createFinansijeRouter } from "../src/routes/finansijeRoute.js";
 const createInMemoryDb = () => {
   const state = {
     pacijenti: [
-      { PacijentID: 1, Ime: "Amina", Prezime: "Kovač", BrojTelefona: "061111222", Aktivan: true },
+      { PacijentID: 1, Ime: "Amina", Prezime: "Kovač", Telefon: "061111222", Aktivan: true },
     ],
     termini: [{ TerminID: 10, PacijentID: 1, Pocetak: new Date("2026-12-19T10:00:00Z"), Status: "Završen" }],
     usluge: [

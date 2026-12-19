@@ -18,10 +18,14 @@ import RacunModal from "../Components/Finansije/RacunModal";
 import RacunDetaljiModal from "../Components/Finansije/RacunDetaljiModal";
 
 const STATUS_BADGE = {
-  Neplacen: "bg-red-50 text-red-700 border-red-200",
-  "Djelimicno placen": "bg-amber-50 text-amber-700 border-amber-200",
-  Plaćen: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  Ponisten: "bg-slate-100 text-slate-600 border-slate-200",
+  Neplacen:
+    "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800",
+  "Djelimicno placen":
+    "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800",
+  Plaćen:
+    "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
+  Ponisten:
+    "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
 };
 
 const formatDate = (value) => {
@@ -93,7 +97,9 @@ const Finansije = () => {
       ]);
 
       setRacuni(listRes.data || []);
-      setPagination(listRes.pagination || { total: 0, totalPages: 0, limit: 10 });
+      setPagination(
+        listRes.pagination || { total: 0, totalPages: 0, limit: 10 },
+      );
       if (summaryRes.data) {
         setSummary(summaryRes.data);
       }
@@ -105,7 +111,7 @@ const Finansije = () => {
   }, [page, search, statusFilter, fromDate, toDate]);
 
   useEffect(() => {
-    const timeout = setTimeout(loadData, 300);
+    const timeout = setTimeout(loadData, 350);
     return () => clearTimeout(timeout);
   }, [loadData]);
 
@@ -180,87 +186,106 @@ const Finansije = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Zaglavlje */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900">
-            <Wallet className="h-7 w-7 text-cyan-600" />
-            Finansije i plaćanja
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Pregled računa, evidencija uplata i praćenje potraživanja ordinacije
-          </p>
-        </div>
-
-        {canCreate && (
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-cyan-700"
-          >
-            <Plus className="h-4 w-4" />
-            Novi račun
-          </button>
-        )}
-      </div>
-
-      {/* KPI kartice */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Ukupno fakturisano
-            </span>
-            <FileText className="h-5 w-5 text-cyan-600" />
+    <div className="min-h-screen h-fit w-full space-y-6 rounded-lg bg-slate-50 p-6 text-lg text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white">
+      <div className="w-full space-y-6">
+        {/* Header */}
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Finansije i plaćanja
+            </h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Pregled računa, evidencija uplata i praćenje potraživanja ordinacije.
+            </p>
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {formatMoney(summary.ukupnoFakturisano)}
-          </p>
+
+          {canCreate && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Plus size={18} />
+              Novi račun
+            </button>
+          )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Ukupno naplaćeno
-            </span>
-            <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+        {/* Statistics */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Ukupno fakturisano
+                </p>
+                <h2 className="mt-2 text-2xl font-bold">
+                  {formatMoney(summary.ukupnoFakturisano)}
+                </h2>
+              </div>
+              <div className="rounded-xl bg-teal-50 p-3 text-teal-600 dark:bg-teal-950 dark:text-teal-400">
+                <FileText size={23} />
+              </div>
+            </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-emerald-700">
-            {formatMoney(summary.ukupnoNaplaceno)}
-          </p>
-        </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Potraživanja
-            </span>
-            <AlertCircle className="h-5 w-5 text-amber-600" />
+          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Ukupno naplaćeno
+                </p>
+                <h2 className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                  {formatMoney(summary.ukupnoNaplaceno)}
+                </h2>
+              </div>
+              <div className="rounded-xl bg-emerald-50 p-3 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+                <CheckCircle2 size={23} />
+              </div>
+            </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-amber-700">
-            {formatMoney(summary.potrazivanja)}
-          </p>
-        </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Ukupno računa
-            </span>
-            <Wallet className="h-5 w-5 text-slate-500" />
+          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Potraživanja
+                </p>
+                <h2 className="mt-2 text-2xl font-bold text-amber-600 dark:text-amber-400">
+                  {formatMoney(summary.potrazivanja)}
+                </h2>
+              </div>
+              <div className="rounded-xl bg-amber-50 p-3 text-amber-600 dark:bg-amber-950 dark:text-amber-400">
+                <AlertCircle size={23} />
+              </div>
+            </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {summary.brojRacuna || 0}
-          </p>
-        </div>
-      </div>
 
-      {/* Filteri */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-4">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Ukupno računa
+                </p>
+                <h2 className="mt-2 text-2xl font-bold">
+                  {summary.brojRacuna || 0}
+                </h2>
+              </div>
+              <div className="rounded-xl bg-blue-50 p-3 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+                <Wallet size={23} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Search and filters */}
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          <div className="relative w-full lg:max-w-md">
+            <Search
+              size={19}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
             <input
               type="text"
               value={search}
@@ -268,19 +293,31 @@ const Finansije = () => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Pretraga po broju računa ili pacijentu..."
-              className="w-full rounded-xl border border-slate-200 py-2 pr-3 pl-9 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
+              placeholder="Pretraži po broju računa ili pacijentu..."
+              className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setPage(1);
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+              >
+                <X size={17} />
+              </button>
+            )}
           </div>
 
-          <div className="md:col-span-3">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             >
               <option value="">Svi statusi</option>
               <option value="Neplacen">Neplaćen</option>
@@ -288,9 +325,7 @@ const Finansije = () => {
               <option value="Plaćen">Plaćen</option>
               <option value="Ponisten">Poništen</option>
             </select>
-          </div>
 
-          <div className="md:col-span-2">
             <input
               type="date"
               value={fromDate}
@@ -298,12 +333,10 @@ const Finansije = () => {
                 setFromDate(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
               title="Od datuma"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
-          </div>
 
-          <div className="md:col-span-2">
             <input
               type="date"
               value={toDate}
@@ -311,123 +344,125 @@ const Finansije = () => {
                 setToDate(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
               title="Do datuma"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
-          </div>
 
-          <div className="flex items-center justify-end md:col-span-1">
             {(search || statusFilter || fromDate || toDate) && (
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
-                title="Očisti filtere"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
               >
-                <X className="h-3.5 w-3.5" />
-                Reset
+                <X size={14} />
+                Poništi
               </button>
             )}
           </div>
         </div>
-      </div>
 
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+        {/* Error */}
+        {error && (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300">
+            {error}
+          </div>
+        )}
 
-      {/* Tabela računa */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        {/* Table */}
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-slate-500">
-            <LoaderCircle className="mr-2 h-5 w-5 animate-spin text-cyan-600" />
-            Učitavanje računa...
+          <div className="flex min-h-64 items-center justify-center rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+            <LoaderCircle className="h-7 w-7 animate-spin text-teal-600" />
           </div>
         ) : racuni.length === 0 ? (
-          <div className="py-16 text-center text-sm text-slate-500">
-            Nema pronađenih računa za zadane filtere.
+          <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-slate-200 bg-white text-center dark:border-slate-700 dark:bg-slate-900">
+            <Wallet size={36} className="mb-3 text-slate-400" />
+            <h3 className="font-semibold text-slate-800 dark:text-white">
+              Nema pronađenih računa
+            </h3>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Pokušajte promijeniti kriterije pretrage ili kreirajte novi račun.
+            </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-5 py-3.5">Broj računa</th>
-                  <th className="px-5 py-3.5">Pacijent</th>
-                  <th className="px-5 py-3.5">Datum izdavanja</th>
-                  <th className="px-5 py-3.5">Rok plaćanja</th>
-                  <th className="px-5 py-3.5 text-right">Ukupno</th>
-                  <th className="px-5 py-3.5 text-right">Plaćeno</th>
-                  <th className="px-5 py-3.5 text-right">Preostalo</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Akcije</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {racuni.map((r) => (
-                  <tr
-                    key={r.RacunID}
-                    className="transition hover:bg-slate-50/80"
-                  >
-                    <td className="px-5 py-3.5 font-semibold text-slate-900">
-                      {r.BrojRacuna}
-                    </td>
-                    <td className="px-5 py-3.5 text-slate-700">
-                      {r.Pacijenti
-                        ? `${r.Pacijenti.Ime} ${r.Pacijenti.Prezime}`
-                        : "—"}
-                    </td>
-                    <td className="px-5 py-3.5 text-slate-600">
-                      {formatDate(r.DatumIzdavanja)}
-                    </td>
-                    <td className="px-5 py-3.5 text-slate-600">
-                      {formatDate(r.RokPlacanja)}
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-semibold text-slate-900">
-                      {formatMoney(r.UkupanIznos)}
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-medium text-emerald-700">
-                      {formatMoney(r.UkupnoPlaceno)}
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-medium text-slate-700">
-                      {formatMoney(r.PreostaliIznos)}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span
-                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                          STATUS_BADGE[r.Status] || "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        {r.Status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openDetailModal(r.RacunID)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        Detalji
-                      </button>
-                    </td>
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                  <tr>
+                    <th className="px-5 py-4">Broj računa</th>
+                    <th className="px-5 py-4">Pacijent</th>
+                    <th className="px-5 py-4">Datum izdavanja</th>
+                    <th className="px-5 py-4">Rok plaćanja</th>
+                    <th className="px-5 py-4 text-right">Ukupno</th>
+                    <th className="px-5 py-4 text-right">Plaćeno</th>
+                    <th className="px-5 py-4 text-right">Preostalo</th>
+                    <th className="px-5 py-4">Status</th>
+                    <th className="px-5 py-4 text-right">Akcije</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {racuni.map((r) => (
+                    <tr
+                      key={r.RacunID}
+                      className="transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    >
+                      <td className="px-5 py-4 font-semibold text-slate-900 dark:text-white">
+                        {r.BrojRacuna}
+                      </td>
+                      <td className="px-5 py-4 text-slate-700 dark:text-slate-300">
+                        {r.Pacijenti
+                          ? `${r.Pacijenti.Ime} ${r.Pacijenti.Prezime}`
+                          : "—"}
+                      </td>
+                      <td className="px-5 py-4 whitespace-nowrap text-slate-600 dark:text-slate-400">
+                        {formatDate(r.DatumIzdavanja)}
+                      </td>
+                      <td className="px-5 py-4 whitespace-nowrap text-slate-600 dark:text-slate-400">
+                        {formatDate(r.RokPlacanja)}
+                      </td>
+                      <td className="px-5 py-4 text-right font-semibold whitespace-nowrap text-slate-900 dark:text-white">
+                        {formatMoney(r.UkupanIznos)}
+                      </td>
+                      <td className="px-5 py-4 text-right font-medium whitespace-nowrap text-emerald-600 dark:text-emerald-400">
+                        {formatMoney(r.UkupnoPlaceno)}
+                      </td>
+                      <td className="px-5 py-4 text-right font-medium whitespace-nowrap text-slate-700 dark:text-slate-300">
+                        {formatMoney(r.PreostaliIznos)}
+                      </td>
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                            STATUS_BADGE[r.Status] ||
+                            "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                          }`}
+                        >
+                          {r.Status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => openDetailModal(r.RacunID)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                        >
+                          <Eye size={14} />
+                          Detalji
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
         {pagination.totalPages > 1 && (
-          <div className="border-t border-slate-100 px-5 py-3">
-            <PacijentiPagination
-              page={page}
-              totalPages={pagination.totalPages}
-              onPageChange={setPage}
-            />
-          </div>
+          <PacijentiPagination
+            page={page}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+          />
         )}
       </div>
 
