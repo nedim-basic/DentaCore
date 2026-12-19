@@ -507,7 +507,7 @@ const Zalihe = () => {
         setPretraga={setPretraga}
         statusFilter={statusFilter}
         setStatusFilter={setStatusFilter}
-        loading={loading}
+        loading={loading} 
         error={error}
         sortiraniArtikli={sortiraniArtikli}
         zaglavlja={zaglavlja}
