@@ -84,6 +84,17 @@ const Zalihe = () => {
   const [limitPoStranici, setLimitPoStranici] = useState(10);
   const [trenutnaStranica, setTrenutnaStranica] = useState(1);
 
+  // Tabovi
+
+  const [aktivniTab, setAktivniTab] = useState("zalihe");
+
+  const tabovi = [
+    { id: "zalihe", naziv: "Zalihe" },
+    { id: "promet", naziv: "Promet" },
+    { id: "dobavljaci", naziv: "Dobavljači" },
+    { id: "nabavke", naziv: "Nabavke" },
+  ];
+
   // UČITAVANJE ZALIHA
   const ucitajZalihe = useCallback(async () => {
     const response = await zaliheApi.getAll({
@@ -458,6 +469,30 @@ const Zalihe = () => {
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             Osvježi
           </button>
+        </div>
+      </div>
+      
+      {/* NAVIGACIJA TABOVA */}
+
+      <div className="border-b border-slate-200 dark:border-slate-700">
+        <div className="flex items-end gap-1 overflow-x-auto">
+          {tabovi.map((tab) => {
+            const aktivan = aktivniTab === tab.id;
+
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setAktivniTab(tab.id)}
+                className={`relative shrink-0 rounded-t-xl border border-b-0 px-5 py-3 text-sm font-medium transition-all ${
+                  aktivan
+                    ? "z-10 border-slate-200 bg-white text-blue-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400"
+                    : "border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
+                }`}
+              >
+                {tab.naziv}
+              </button>
+            );
+          })}
         </div>
       </div>
 

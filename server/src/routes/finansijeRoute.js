@@ -45,6 +45,13 @@ export const createFinansijeRouter = ({
   );
 
   router.post(
+    "/racuni/iz-pregleda/:pregledId",
+    authMiddleware,
+    requirePermission("finansije.create"),
+    controller.createRacunFromPregled,
+  );
+
+  router.post(
     "/racuni/:id/placanja",
     authMiddleware,
     requirePermission("finansije.update"),

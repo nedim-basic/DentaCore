@@ -30,6 +30,30 @@ const zaliheApi = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  
+      getPromet: (filters = {}) => {
+    const params = new URLSearchParams();
+
+    if (filters.artikalId) {
+      params.append("artikalId", filters.artikalId);
+    }
+
+    if (filters.tip) {
+      params.append("tip", filters.tip);
+    }
+
+    if (filters.datumOd) {
+      params.append("datumOd", filters.datumOd);
+    }
+
+    if (filters.datumDo) {
+      params.append("datumDo", filters.datumDo);
+    }
+
+    const query = params.toString();
+
+    return apiRequest(`${BASE_URL}/promet${query ? `?${query}` : ""}`);
+  },
 
   updateArtikal: (artikalId, data) =>
     apiRequest(`${BASE_URL}/${artikalId}`, {

@@ -98,6 +98,72 @@ const zaliheController = {
     }
   },
 
+  // Dohvat prometa zaliha.
+  async getPromet(req, res) {
+    try {
+      const { artikalId, tip, datumOd, datumDo } = req.query;
+
+      if (artikalId !== undefined && !isValidId(artikalId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Neispravan ID artikla.",
+        });
+      }
+
+      const dozvoljeniTipovi = ["Prijem", "Otpis", "Korekcija"];
+
+      if (tip !== undefined && !dozvoljeniTipovi.includes(tip)) {
+        return res.status(400).json({
+          success: false,
+          message: "Neispravan tip prometa.",
+        });
+      }
+
+      if (
+        datumOd !== undefined &&
+        (Number.isNaN(Date.parse(datumOd)) ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(datumOd))
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Neispravan početni datum.",
+        });
+      }
+
+      if (
+        datumDo !== undefined &&
+        (Number.isNaN(Date.parse(datumDo)) ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(datumDo))
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Neispravan završni datum.",
+        });
+      }
+
+      if (datumOd && datumDo && datumOd > datumDo) {
+        return res.status(400).json({
+          success: false,
+          message: "Početni datum ne može biti nakon završnog datuma.",
+        });
+      }
+
+      const promet = await zaliheService.getPromet({
+        artikalId,
+        tip,
+        datumOd,
+        datumDo,
+      });
+
+      return res.status(200).json({
+        success: true,
+        data: promet,
+      });
+    } catch (error) {
+      return handleError(res, error);
+    }
+  },
+
   // Dohvat svih aktivnih artikala.
   async getAll(req, res) {
     try {
