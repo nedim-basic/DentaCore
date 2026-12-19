@@ -14,6 +14,7 @@ import korisniciRoutes from "./src/routes/korisniciRoute.js";
 import uslugeRoutes from "./src/routes/uslugeRoute.js";
 import zaliheRoutes from "./src/routes/zaliheRoute.js";
 import proizvodjaciRoutes from "./src/routes/proizvodjaciRoute.js";
+import finansijeRoutes from "./src/routes/finansijeRoute.js";
 
 const app = express();
 dotenv.config();
@@ -54,6 +55,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/dashboard", dashboardRoute);
 app.use("/api/korisnici", korisniciRoutes);
 app.use("/api/proizvodjaci", proizvodjaciRoutes);
+app.use("/api/finansije", finansijeRoutes);
 
 app.get("/api/health", async (req, res) => {
   try {
