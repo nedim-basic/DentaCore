@@ -76,7 +76,30 @@ const Finansije = () => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [selectedRacun, setSelectedRacun] = useState(null);
 
+  const fromInvalid =
+    fromDate.length > 0 &&
+    (fromDate.length < 10 || !isValidDate(fromDate));
+  const toInvalid =
+    toDate.length > 0 && (toDate.length < 10 || !isValidDate(toDate));
+  const rangeInvalid =
+    isValidDate(fromDate) &&
+    isValidDate(toDate) &&
+    toBackendDate(fromDate) > toBackendDate(toDate);
+
+  const dateFilterError =
+    fromDate.length === 10 && !isValidDate(fromDate)
+      ? "Početni datum nije ispravan kalendarski datum (dd/mm/yyyy)."
+      : toDate.length === 10 && !isValidDate(toDate)
+        ? "Završni datum nije ispravan kalendarski datum (dd/mm/yyyy)."
+        : rangeInvalid
+          ? "Početni datum ne može biti poslije završnog datuma."
+          : "";
+
   const loadData = useCallback(async () => {
+    if (fromInvalid || toInvalid || rangeInvalid) {
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
@@ -111,7 +134,16 @@ const Finansije = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, search, statusFilter, fromDate, toDate]);
+  }, [
+    page,
+    search,
+    statusFilter,
+    fromDate,
+    toDate,
+    fromInvalid,
+    toInvalid,
+    rangeInvalid,
+  ]);
 
   useEffect(() => {
     const timeout = setTimeout(loadData, 350);
@@ -344,7 +376,12 @@ const Finansije = () => {
                 }}
                 placeholder="Od: dd/mm/yyyy"
                 title="Od datuma (dd/mm/yyyy)"
-                className="w-full sm:w-44 rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className={`w-full sm:w-44 rounded-lg border bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 dark:bg-slate-900 dark:text-white ${
+                  (fromDate.length === 10 && !isValidDate(fromDate)) ||
+                  rangeInvalid
+                    ? "border-red-500 focus:border-red-500 focus:ring-red-500/20 dark:border-red-500"
+                    : "border-slate-200 focus:border-teal-500 focus:ring-teal-500/20 dark:border-slate-700"
+                }`}
               />
             </div>
 
@@ -363,7 +400,11 @@ const Finansije = () => {
                 }}
                 placeholder="Do: dd/mm/yyyy"
                 title="Do datuma (dd/mm/yyyy)"
-                className="w-full sm:w-44 rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className={`w-full sm:w-44 rounded-lg border bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 dark:bg-slate-900 dark:text-white ${
+                  (toDate.length === 10 && !isValidDate(toDate)) || rangeInvalid
+                    ? "border-red-500 focus:border-red-500 focus:ring-red-500/20 dark:border-red-500"
+                    : "border-slate-200 focus:border-teal-500 focus:ring-teal-500/20 dark:border-slate-700"
+                }`}
               />
             </div>
 
@@ -381,9 +422,9 @@ const Finansije = () => {
         </div>
 
         {/* Error */}
-        {error && (
+        {(dateFilterError || error) && (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300">
-            {error}
+            {dateFilterError || error}
           </div>
         )}
 

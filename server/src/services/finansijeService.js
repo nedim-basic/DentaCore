@@ -138,6 +138,25 @@ const enrichRacun = (racun) => {
 
 const parseDateOnly = (value, fallback = null) => {
   if (!value) return fallback;
+
+  if (typeof value === "string") {
+    const match = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (match) {
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const parsed = new Date(Date.UTC(year, month - 1, day));
+      if (
+        parsed.getUTCFullYear() !== year ||
+        parsed.getUTCMonth() !== month - 1 ||
+        parsed.getUTCDate() !== day
+      ) {
+        throw new Error("INVALID_DATE");
+      }
+      return parsed;
+    }
+  }
+
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
     throw new Error("INVALID_DATE");
@@ -149,11 +168,18 @@ const buildDateFilter = (from, to) => {
   if (!from && !to) return undefined;
 
   const filter = {};
-  if (from) {
-    filter.gte = parseDateOnly(from);
+  const fromDate = from ? parseDateOnly(from) : null;
+  const toDate = to ? parseDateOnly(to) : null;
+
+  if (fromDate && toDate && fromDate > toDate) {
+    throw new Error("INVALID_DATE_RANGE");
   }
-  if (to) {
-    const end = parseDateOnly(to);
+
+  if (fromDate) {
+    filter.gte = fromDate;
+  }
+  if (toDate) {
+    const end = new Date(toDate.getTime());
     end.setUTCHours(23, 59, 59, 999);
     filter.lte = end;
   }

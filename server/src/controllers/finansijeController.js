@@ -12,6 +12,10 @@ const ERROR_MAP = {
   INVALID_PACIJENT: [400, "Pacijent je obavezan."],
   INVALID_TERMIN: [400, "ID termina nije ispravan."],
   INVALID_DATE: [400, "Datum nije ispravan."],
+  INVALID_DATE_RANGE: [
+    400,
+    "Početni datum ne može biti poslije završnog datuma.",
+  ],
   INVALID_ROK_PLACANJA: [
     400,
     "Rok plaćanja ne može biti prije datuma izdavanja.",

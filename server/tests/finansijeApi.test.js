@@ -287,6 +287,16 @@ describe("Finansije HTTP API integration", () => {
     assert.equal(cancelBody.data.Status, "Ponisten");
   });
 
+  it("GET /racuni rejects invalid calendar dates and inverted date ranges", async () => {
+    const invalidDateRes = await fetch(`${baseUrl}/racuni?from=2026-02-31`);
+    assert.equal(invalidDateRes.status, 400);
+
+    const invertedRangeRes = await fetch(
+      `${baseUrl}/racuni?from=2026-12-20&to=2026-12-10`,
+    );
+    assert.equal(invertedRangeRes.status, 400);
+  });
+
   it("GET /summary returns aggregated financial KPIs", async () => {
     const res = await fetch(`${baseUrl}/summary`);
     assert.equal(res.status, 200);
