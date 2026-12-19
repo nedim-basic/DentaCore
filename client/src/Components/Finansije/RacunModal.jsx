@@ -1,0 +1,433 @@
+import { useState, useMemo } from "react";
+import { X, Plus, Trash2, LoaderCircle } from "lucide-react";
+
+const emptyItem = () => ({
+  UslugaID: "",
+  Opis: "",
+  Kolicina: "1",
+  JedinicnaCijena: "0",
+});
+
+const RacunModal = ({
+  open,
+  onClose,
+  onSave,
+  saving,
+  pacijenti = [],
+  usluge = [],
+}) => {
+  const today = new Date().toISOString().slice(0, 10);
+
+  const [pacijentId, setPacijentId] = useState("");
+  const [datumIzdavanja, setDatumIzdavanja] = useState(today);
+  const [rokPlacanja, setRokPlacanja] = useState("");
+  const [napomena, setNapomena] = useState("");
+  const [stavke, setStavke] = useState([emptyItem()]);
+  const [recordInitialPayment, setRecordInitialPayment] = useState(false);
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("Gotovina");
+  const [paymentRef, setPaymentRef] = useState("");
+  const [formError, setFormError] = useState("");
+
+  const totalAmount = useMemo(() => {
+    const cents = stavke.reduce((sum, item) => {
+      const qty = Number(item.Kolicina);
+      const price = Number(item.JedinicnaCijena);
+      if (!Number.isFinite(qty) || !Number.isFinite(price)) return sum;
+      return sum + Math.round(qty * Math.round(price * 100));
+    }, 0);
+    return (cents / 100).toFixed(2);
+  }, [stavke]);
+
+  if (!open) return null;
+
+  const handleUslugaChange = (index, uslugaId) => {
+    const selected = usluge.find((u) => String(u.UslugaID) === String(uslugaId));
+    setStavke((prev) =>
+      prev.map((item, idx) => {
+        if (idx !== index) return item;
+        if (!selected) {
+          return { ...item, UslugaID: "" };
+        }
+        return {
+          ...item,
+          UslugaID: String(selected.UslugaID),
+          Opis: selected.Naziv,
+          JedinicnaCijena: String(Number(selected.Cijena).toFixed(2)),
+        };
+      }),
+    );
+  };
+
+  const updateItem = (index, field, value) => {
+    setStavke((prev) =>
+      prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item)),
+    );
+  };
+
+  const addItemRow = () => {
+    setStavke((prev) => [...prev, emptyItem()]);
+  };
+
+  const removeItemRow = (index) => {
+    if (stavke.length <= 1) return;
+    setStavke((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setFormError("");
+
+    if (!pacijentId) {
+      setFormError("Odaberite pacijenta.");
+      return;
+    }
+
+    const cleanedItems = stavke.map((item) => ({
+      UslugaID: item.UslugaID ? Number(item.UslugaID) : null,
+      Opis: item.Opis.trim(),
+      Kolicina: Number(item.Kolicina),
+      JedinicnaCijena: Number(item.JedinicnaCijena),
+    }));
+
+    for (const item of cleanedItems) {
+      if (!item.Opis) {
+        setFormError("Svaka stavka mora imati opis.");
+        return;
+      }
+      if (!Number.isFinite(item.Kolicina) || item.Kolicina <= 0) {
+        setFormError("Količina na svakoj stavci mora biti veća od 0.");
+        return;
+      }
+      if (!Number.isFinite(item.JedinicnaCijena) || item.JedinicnaCijena < 0) {
+        setFormError("Jedinična cijena ne može biti negativna.");
+        return;
+      }
+    }
+
+    const payload = {
+      PacijentID: Number(pacijentId),
+      DatumIzdavanja: datumIzdavanja,
+      RokPlacanja: rokPlacanja || null,
+      Napomena: napomena.trim() || null,
+      Stavke: cleanedItems,
+    };
+
+    if (recordInitialPayment) {
+      const amt = Number(paymentAmount);
+      if (!Number.isFinite(amt) || amt <= 0) {
+        setFormError("Iznos početnog plaćanja mora biti pozitivan broj.");
+        return;
+      }
+      if (amt > Number(totalAmount)) {
+        setFormError("Početno plaćanje ne može biti veće od ukupnog iznosa.");
+        return;
+      }
+      payload.PocetnoPlacanje = {
+        Iznos: amt,
+        NacinPlacanja: paymentMethod,
+        Referenca: paymentRef.trim() || null,
+      };
+    }
+
+    try {
+      await onSave(payload);
+    } catch (err) {
+      setFormError(err.message);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Novi račun</h2>
+            <p className="text-xs text-slate-500">
+              Kreirajte račun i po potrebi odmah evidentirajte uplatu
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-5 p-6">
+          {formError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {formError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="sm:col-span-1">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Pacijent *
+              </label>
+              <select
+                value={pacijentId}
+                onChange={(e) => setPacijentId(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
+                required
+              >
+                <option value="">Odaberite pacijenta</option>
+                {pacijenti.map((p) => (
+                  <option key={p.PacijentID} value={p.PacijentID}>
+                    {p.Prezime} {p.Ime}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Datum izdavanja *
+              </label>
+              <input
+                type="date"
+                value={datumIzdavanja}
+                onChange={(e) => setDatumIzdavanja(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Rok plaćanja
+              </label>
+              <input
+                type="date"
+                value={rokPlacanja}
+                min={datumIzdavanja}
+                onChange={(e) => setRokPlacanja(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Stavke računa */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Stavke računa
+              </h3>
+              <button
+                type="button"
+                onClick={addItemRow}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-xs font-semibold text-cyan-700 hover:bg-cyan-100"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Dodaj stavku
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {stavke.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-12"
+                >
+                  <div className="sm:col-span-4">
+                    <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                      Usluga (opcionalno)
+                    </label>
+                    <select
+                      value={item.UslugaID}
+                      onChange={(e) => handleUslugaChange(idx, e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
+                    >
+                      <option value="">Prilagođena stavka</option>
+                      {usluge.map((u) => (
+                        <option key={u.UslugaID} value={u.UslugaID}>
+                          {u.Naziv} ({Number(u.Cijena).toFixed(2)} KM)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-4">
+                    <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                      Opis *
+                    </label>
+                    <input
+                      type="text"
+                      value={item.Opis}
+                      onChange={(e) => updateItem(idx, "Opis", e.target.value)}
+                      maxLength={180}
+                      placeholder="Opis usluge ili materijala"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
+                      required
+                    />
+                  </div>
+
+                  <div className="sm:col-span-1">
+                    <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                      Kol.
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      value={item.Kolicina}
+                      onChange={(e) =>
+                        updateItem(idx, "Kolicina", e.target.value)
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
+                      required
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                      Cijena (KM)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={item.JedinicnaCijena}
+                      onChange={(e) =>
+                        updateItem(idx, "JedinicnaCijena", e.target.value)
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
+                      required
+                    />
+                  </div>
+
+                  <div className="flex items-end justify-end sm:col-span-1">
+                    <button
+                      type="button"
+                      onClick={() => removeItemRow(idx)}
+                      disabled={stavke.length <= 1}
+                      className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                      title="Ukloni stavku"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Početno plaćanje */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800">
+              <input
+                type="checkbox"
+                checked={recordInitialPayment}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setRecordInitialPayment(checked);
+                  if (checked && !paymentAmount) {
+                    setPaymentAmount(totalAmount);
+                  }
+                }}
+                className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
+              />
+              Evidentiraj plaćanje odmah pri izdavanju računa
+            </label>
+
+            {recordInitialPayment && (
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-600">
+                    Iznos (KM) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    max={totalAmount}
+                    value={paymentAmount}
+                    onChange={(e) => setPaymentAmount(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-cyan-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-600">
+                    Način plaćanja
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-cyan-500 focus:outline-none"
+                  >
+                    <option value="Gotovina">Gotovina</option>
+                    <option value="Kartica">Kartica</option>
+                    <option value="Bankovni transfer">Bankovni transfer</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-600">
+                    Referenca (POS / transakcija)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={paymentRef}
+                    onChange={(e) => setPaymentRef(e.target.value)}
+                    placeholder="npr. POS-1024"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-cyan-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+              Napomena
+            </label>
+            <input
+              type="text"
+              maxLength={300}
+              value={napomena}
+              onChange={(e) => setNapomena(e.target.value)}
+              placeholder="Opcionalna napomena uz račun"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-cyan-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+            <div>
+              <span className="text-xs font-medium text-slate-500">
+                Ukupan iznos:
+              </span>
+              <span className="ml-2 text-xl font-bold text-slate-900">
+                {totalAmount} KM
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Odustani
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-cyan-700 disabled:opacity-60"
+              >
+                {saving && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                Kreiraj račun
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default RacunModal;

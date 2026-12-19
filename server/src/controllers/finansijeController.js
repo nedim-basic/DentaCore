@@ -1,0 +1,228 @@
+import finansijeService from "../services/finansijeService.js";
+
+const isValidId = (id) =>
+  Number.isSafeInteger(Number(id)) && Number(id) > 0;
+
+const ERROR_MAP = {
+  RACUN_NOT_FOUND: [404, "Račun nije pronađen."],
+  PACIJENT_NOT_FOUND: [404, "Pacijent nije pronađen."],
+  TERMIN_NOT_FOUND: [404, "Termin nije pronađen."],
+  USLUGA_NOT_FOUND: [404, "Odabrana usluga nije pronađena."],
+  INVALID_DATA: [400, "Podaci nisu ispravni."],
+  INVALID_PACIJENT: [400, "Pacijent je obavezan."],
+  INVALID_TERMIN: [400, "ID termina nije ispravan."],
+  INVALID_DATE: [400, "Datum nije ispravan."],
+  INVALID_ROK_PLACANJA: [
+    400,
+    "Rok plaćanja ne može biti prije datuma izdavanja.",
+  ],
+  EMPTY_LINE_ITEMS: [400, "Račun mora sadržavati barem jednu stavku."],
+  INVALID_LINE_ITEM: [400, "Stavka računa nije ispravna."],
+  INVALID_LINE_ITEM_OPIS: [
+    400,
+    "Opis stavke je obavezan i može imati najviše 180 znakova.",
+  ],
+  INVALID_LINE_ITEM_KOLICINA: [
+    400,
+    "Količina stavke mora biti pozitivan broj.",
+  ],
+  INVALID_LINE_ITEM_CIJENA: [
+    400,
+    "Jedinična cijena stavke mora biti nenegativan broj.",
+  ],
+  INVALID_LINE_ITEM_USLUGA: [400, "ID usluge na stavci nije ispravan."],
+  AMOUNT_TOO_LARGE: [400, "Ukupan iznos računa premašuje dozvoljeni maksimum."],
+  INVALID_PAYMENT_AMOUNT: [
+    400,
+    "Iznos plaćanja mora biti pozitivan broj.",
+  ],
+  INVALID_PAYMENT_METHOD: [
+    400,
+    "Način plaćanja mora biti Gotovina, Kartica ili Bankovni transfer.",
+  ],
+  OVERPAYMENT: [
+    400,
+    "Iznos plaćanja premašuje preostali dug po računu.",
+  ],
+  RACUN_CANCELLED: [409, "Nije moguće evidentirati plaćanje za poništen račun."],
+  RACUN_ALREADY_PAID: [409, "Račun je već u potpunosti plaćen."],
+  RACUN_ALREADY_CANCELLED: [409, "Račun je već poništen."],
+  CANNOT_CANCEL_WITH_PAYMENTS: [
+    409,
+    "Nije moguće poništiti račun koji već ima evidentirana plaćanja.",
+  ],
+  DUPLICATE_BROJ_RACUNA: [409, "Račun s tim brojem već postoji."],
+};
+
+const handleError = (res, error) => {
+  console.error(error);
+
+  const mapped = ERROR_MAP[error.message];
+  if (mapped) {
+    return res.status(mapped[0]).json({
+      success: false,
+      message: mapped[1],
+    });
+  }
+
+  return res.status(500).json({
+    success: false,
+    message: "Došlo je do greške na serveru.",
+  });
+};
+
+const finansijeController = {
+  getSummary: async (req, res) => {
+    try {
+      const { from, to } = req.query;
+      const data = await finansijeService.getSummary({ from, to });
+
+      res.json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      handleError(res, error);
+    }
+  },
+
+  getLookups: async (req, res) => {
+    try {
+      const data = await finansijeService.getLookupData();
+
+      res.json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      handleError(res, error);
+    }
+  },
+
+  getAllRacuni: async (req, res) => {
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        search = "",
+        status,
+        pacijentId,
+        from,
+        to,
+        sortBy = "datum",
+        sortOrder = "desc",
+      } = req.query;
+
+      if (pacijentId !== undefined && pacijentId !== "" && !isValidId(pacijentId)) {
+        return res.status(400).json({
+          success: false,
+          message: "ID pacijenta nije ispravan.",
+        });
+      }
+
+      const result = await finansijeService.getAllRacuni({
+        page,
+        limit,
+        search,
+        status,
+        pacijentId,
+        from,
+        to,
+        sortBy,
+        sortOrder,
+      });
+
+      res.json({
+        success: true,
+        data: result.data,
+        pagination: result.pagination,
+      });
+    } catch (error) {
+      handleError(res, error);
+    }
+  },
+
+  getRacunById: async (req, res) => {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return res.status(400).json({
+          success: false,
+          message: "ID računa nije ispravan.",
+        });
+      }
+
+      const data = await finansijeService.getRacunById(id);
+
+      res.json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      handleError(res, error);
+    }
+  },
+
+  createRacun: async (req, res) => {
+    try {
+      const data = await finansijeService.createRacun(req.body);
+
+      res.status(201).json({
+        success: true,
+        message: "Račun je uspješno kreiran.",
+        data,
+      });
+    } catch (error) {
+      handleError(res, error);
+    }
+  },
+
+  addPlacanje: async (req, res) => {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return res.status(400).json({
+          success: false,
+          message: "ID računa nije ispravan.",
+        });
+      }
+
+      const data = await finansijeService.addPlacanje(id, req.body);
+
+      res.status(201).json({
+        success: true,
+        message: "Plaćanje je uspješno evidentirano.",
+        data,
+      });
+    } catch (error) {
+      handleError(res, error);
+    }
+  },
+
+  cancelRacun: async (req, res) => {
+    try {
+      const { id } = req.params;
+      if (!isValidId(id)) {
+        return res.status(400).json({
+          success: false,
+          message: "ID računa nije ispravan.",
+        });
+      }
+
+      const data = await finansijeService.cancelRacun(
+        id,
+        req.body?.Napomena,
+      );
+
+      res.json({
+        success: true,
+        message: "Račun je uspješno poništen.",
+        data,
+      });
+    } catch (error) {
+      handleError(res, error);
+    }
+  },
+};
+
+export default finansijeController;
