@@ -1,5 +1,11 @@
 import { useState, useMemo } from "react";
-import { X, Plus, Trash2, LoaderCircle } from "lucide-react";
+import { X, Plus, Trash2, LoaderCircle, CalendarDays } from "lucide-react";
+import {
+  formatDateInput,
+  getTodayDisplayDate,
+  isValidDate,
+  toBackendDate,
+} from "../../Utils/dateUtils";
 
 const emptyItem = () => ({
   UslugaID: "",
@@ -16,10 +22,10 @@ const RacunModal = ({
   pacijenti = [],
   usluge = [],
 }) => {
-  const today = new Date().toISOString().slice(0, 10);
-
   const [pacijentId, setPacijentId] = useState("");
-  const [datumIzdavanja, setDatumIzdavanja] = useState(today);
+  const [datumIzdavanja, setDatumIzdavanja] = useState(() =>
+    getTodayDisplayDate(),
+  );
   const [rokPlacanja, setRokPlacanja] = useState("");
   const [napomena, setNapomena] = useState("");
   const [stavke, setStavke] = useState([emptyItem()]);
@@ -87,6 +93,24 @@ const RacunModal = ({
       return;
     }
 
+    if (!isValidDate(datumIzdavanja)) {
+      setFormError("Datum izdavanja mora biti u formatu dd/mm/yyyy.");
+      return;
+    }
+
+    if (rokPlacanja && !isValidDate(rokPlacanja)) {
+      setFormError("Rok plaćanja mora biti u formatu dd/mm/yyyy.");
+      return;
+    }
+
+    const backendDatumIzdavanja = toBackendDate(datumIzdavanja);
+    const backendRokPlacanja = rokPlacanja ? toBackendDate(rokPlacanja) : null;
+
+    if (backendRokPlacanja && backendRokPlacanja < backendDatumIzdavanja) {
+      setFormError("Rok plaćanja ne može biti prije datuma izdavanja.");
+      return;
+    }
+
     const cleanedItems = stavke.map((item) => ({
       UslugaID: item.UslugaID ? Number(item.UslugaID) : null,
       Opis: item.Opis.trim(),
@@ -111,8 +135,8 @@ const RacunModal = ({
 
     const payload = {
       PacijentID: Number(pacijentId),
-      DatumIzdavanja: datumIzdavanja,
-      RokPlacanja: rokPlacanja || null,
+      DatumIzdavanja: backendDatumIzdavanja,
+      RokPlacanja: backendRokPlacanja,
       Napomena: napomena.trim() || null,
       Stavke: cleanedItems,
     };
@@ -192,26 +216,45 @@ const RacunModal = ({
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                 Datum izdavanja *
               </label>
-              <input
-                type="date"
-                value={datumIzdavanja}
-                onChange={(e) => setDatumIzdavanja(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                required
-              />
+              <div className="relative">
+                <CalendarDays
+                  size={16}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  type="text"
+                  value={datumIzdavanja}
+                  maxLength={10}
+                  placeholder="dd/mm/yyyy"
+                  onChange={(e) =>
+                    setDatumIzdavanja(formatDateInput(e.target.value))
+                  }
+                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  required
+                />
+              </div>
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                 Rok plaćanja
               </label>
-              <input
-                type="date"
-                value={rokPlacanja}
-                min={datumIzdavanja}
-                onChange={(e) => setRokPlacanja(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              />
+              <div className="relative">
+                <CalendarDays
+                  size={16}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  type="text"
+                  value={rokPlacanja}
+                  maxLength={10}
+                  placeholder="dd/mm/yyyy"
+                  onChange={(e) =>
+                    setRokPlacanja(formatDateInput(e.target.value))
+                  }
+                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
             </div>
           </div>
 

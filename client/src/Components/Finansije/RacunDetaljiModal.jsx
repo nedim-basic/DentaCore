@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X, CreditCard, LoaderCircle, Ban } from "lucide-react";
+import { formatDate, formatDateTime } from "../../Utils/dateUtils";
 
 const STATUS_BADGE = {
   Neplacen:
@@ -10,26 +11,6 @@ const STATUS_BADGE = {
     "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
   Ponisten:
     "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
-};
-
-const formatDate = (value) => {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("bs-BA");
-};
-
-const formatDateTime = (value) => {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("bs-BA", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 };
 
 const RacunDetaljiModal = ({
