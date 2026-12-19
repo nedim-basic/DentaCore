@@ -4,6 +4,7 @@ import {
   RACUN_STATUS,
   calculateInvoiceStatus,
   calculateLineItems,
+  calculateDiscountCents,
   createFinansijeService,
 } from "../src/services/finansijeService.js";
 
@@ -157,6 +158,40 @@ describe("calculateLineItems", () => {
     assert.equal(result.ukupanIznos, 115);
     assert.equal(result.items.length, 2);
     assert.equal("Iznos" in result.items[0], false);
+  });
+
+  it("applies percentage and fixed discounts on line items", () => {
+    const result = calculateLineItems([
+      {
+        Opis: "Plomba",
+        Kolicina: 1,
+        JedinicnaCijena: 100,
+        PopustTip: "PROCENAT",
+        PopustVrijednost: 20,
+      },
+      {
+        Opis: "Poliranje",
+        Kolicina: 2,
+        JedinicnaCijena: 25,
+        PopustTip: "IZNOS",
+        PopustVrijednost: 10,
+      },
+    ]);
+
+    assert.equal(result.items[0].PopustIznos, 20);
+    assert.equal(result.items[1].PopustIznos, 10);
+    assert.equal(result.ukupanIznos, 120);
+  });
+
+  it("rejects discount exceeding line or invoice total and percent > 100", () => {
+    assert.throws(
+      () => calculateDiscountCents(5000, "PROCENAT", 120),
+      /INVALID_DISCOUNT_PERCENT/,
+    );
+    assert.throws(
+      () => calculateDiscountCents(5000, "IZNOS", 60),
+      /DISCOUNT_EXCEEDS_TOTAL/,
+    );
   });
 
   it("rejects empty line items", () => {

@@ -723,6 +723,251 @@ const zaliheService = {
       return updated;
     });
   },
+
+  // Dohvat prometa zaliha.
+  async getPromet(filters = {}) {
+    const { artikalId, tip, datumOd, datumDo } = filters;
+
+    const where = {};
+
+    if (artikalId) {
+      where.ArtikalID = Number(artikalId);
+    }
+
+    if (tip) {
+      where.Tip = tip;
+    }
+
+    if (datumOd || datumDo) {
+      where.Datum = {};
+
+      if (datumOd) {
+        where.Datum.gte = new Date(datumOd);
+      }
+
+      if (datumDo) {
+        const krajDana = new Date(datumDo);
+        krajDana.setHours(23, 59, 59, 999);
+
+        where.Datum.lte = krajDana;
+      }
+    }
+
+    const promet = await prisma.prometZaliha.findMany({
+      where,
+      include: {
+        Zalihe: {
+          select: {
+            ArtikalID: true,
+            Naziv: true,
+            JedinicaMjere: true,
+            JediniceMjere: {
+              select: {
+                Oznaka: true,
+              },
+            },
+          },
+        },
+        Korisnici: {
+          select: {
+            KorisnikID: true,
+            KorisnickoIme: true,
+          },
+        },
+      },
+      orderBy: [
+        {
+          Datum: "desc",
+        },
+        {
+          PrometID: "desc",
+        },
+      ],
+    });
+
+    return promet.map((stavka) => ({
+      ...stavka,
+      Kolicina: Number(stavka.Kolicina),
+    }));
+  },
+
+  // Evidentiranje prijema zaliha.
+  async kreirajPrijem(artikalId, data, korisnikId) {
+    const kolicina = Number(data?.Kolicina);
+    const napomena = data?.Napomena?.trim() || null;
+
+    if (!Number.isFinite(kolicina) || kolicina <= 0 ||
+        Math.abs(kolicina - Number(kolicina.toFixed(6))) > 0.000000001) {
+      throw new Error("INVALID_KOLICINA");
+    }
+
+    if (napomena !== null && napomena.length > 250) {
+      throw new Error("INVALID_NAPOMENA");
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const rezultat = await tx.zalihe.updateMany({
+        where: {
+          ArtikalID: artikalId,
+          Aktivan: true,
+        },
+        data: {
+          Kolicina: { increment: kolicina },
+        },
+      });
+
+      if (rezultat.count === 0) {
+        throw new Error("ARTIKAL_NOT_FOUND");
+      }
+
+      return tx.prometZaliha.create({
+        data: {
+          ArtikalID: artikalId,
+          KorisnikID: korisnikId,
+          Tip: "Prijem",
+          Smjer: "Ulaz",
+          Kolicina: kolicina,
+          Napomena: napomena,
+        },
+      });
+    });
+  },
+
+  // Evidentiranje otpisa zaliha.
+  async kreirajOtpis(artikalId, data, korisnikId) {
+    const kolicina = Number(data?.Kolicina);
+    const razlog = data?.Razlog?.trim();
+
+    if (!Number.isFinite(kolicina) || kolicina <= 0 ||
+        Math.abs(kolicina - Number(kolicina.toFixed(6))) > 0.000000001) {
+      throw new Error("INVALID_KOLICINA");
+    }
+
+    if (!razlog || razlog.length > 500) {
+      throw new Error("INVALID_RAZLOG");
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const artikal = await tx.zalihe.findFirst({
+        where: {
+          ArtikalID: artikalId,
+          Aktivan: true,
+        },
+        select: {
+          Kolicina: true,
+        },
+      });
+
+      if (!artikal) {
+        throw new Error("ARTIKAL_NOT_FOUND");
+      }
+
+      if (Number(artikal.Kolicina) < kolicina) {
+        throw new Error("NEDOVOLJNO_ZALIHA");
+      }
+
+      const rezultat = await tx.zalihe.updateMany({
+        where: {
+          ArtikalID: artikalId,
+          Aktivan: true,
+          Kolicina: { gte: kolicina },
+        },
+        data: {
+          Kolicina: { decrement: kolicina },
+        },
+      });
+
+      if (rezultat.count === 0) {
+        throw new Error("NEDOVOLJNO_ZALIHA");
+      }
+
+      return tx.prometZaliha.create({
+        data: {
+          ArtikalID: artikalId,
+          KorisnikID: korisnikId,
+          Tip: "Otpis",
+          Smjer: "Izlaz",
+          Kolicina: kolicina,
+          Napomena: razlog,
+        },
+      });
+    });
+  },
+
+  // Korekcija stanja zaliha prema stvarnom stanju.
+  async kreirajKorekciju(artikalId, data, korisnikId) {
+    const stvarnoStanje = Number(data?.StvarnoStanje);
+    const razlog = data?.Razlog?.trim();
+
+    if (
+      !Number.isFinite(stvarnoStanje) ||
+      stvarnoStanje < 0 ||
+      Math.abs(stvarnoStanje - Number(stvarnoStanje.toFixed(6))) > 0.000000001
+    ) {
+      throw new Error("INVALID_KOLICINA");
+    }
+
+    if (!razlog || razlog.length > 500) {
+      throw new Error("INVALID_RAZLOG");
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const artikal = await tx.zalihe.findFirst({
+        where: {
+          ArtikalID: artikalId,
+          Aktivan: true,
+        },
+        select: {
+          Kolicina: true,
+        },
+      });
+
+      if (!artikal) {
+        throw new Error("ARTIKAL_NOT_FOUND");
+      }
+
+      const trenutnoStanje = Number(artikal.Kolicina);
+      const razlika = Number(
+        Math.abs(stvarnoStanje - trenutnoStanje).toFixed(6)
+      );
+
+      if (razlika === 0) {
+        throw new Error("NEMA_RAZLIKE");
+      }
+
+      const smjer =
+        stvarnoStanje > trenutnoStanje ? "Ulaz" : "Izlaz";
+
+      const tip = "Korekcija";
+
+      const rezultat = await tx.zalihe.updateMany({
+        where: {
+          ArtikalID: artikalId,
+          Aktivan: true,
+          Kolicina: artikal.Kolicina,
+        },
+        data: {
+          Kolicina: stvarnoStanje,
+        },
+      });
+
+      if (rezultat.count === 0) {
+        throw new Error("STANJE_PROMIJENJENO");
+      }
+
+      return tx.prometZaliha.create({
+        data: {
+          ArtikalID: artikalId,
+          KorisnikID: korisnikId,
+          Tip: tip,
+          Smjer: smjer,
+          Kolicina: razlika,
+          RazlogKorekcije: razlog,
+        },
+      });
+    });
+  },
+
 };
 
 export default zaliheService;

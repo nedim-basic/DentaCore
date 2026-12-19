@@ -9,18 +9,25 @@ const router = Router();
 // Pregled artikala
 // Historija promjena artikla
 router.get(
-  "/:id/historija",
-  authenticate,
-  requirePermission("zalihe.view"),
-  zaliheController.getHistorija,
-);
-router.get(
   "/",
   authenticate,
   requirePermission("zalihe.view"),
   zaliheController.getAll,
 );
 
+// Pregled prometa zaliha.
+router.get(
+  "/promet",
+  authenticate,
+  requirePermission("zalihe.view"),
+  zaliheController.getPromet,
+);
+router.get(
+"/:id/historija",
+  authenticate,
+  requirePermission("zalihe.view"),
+  zaliheController.getHistorija,
+);
 
 router.get(
   "/opcije-izmjene",

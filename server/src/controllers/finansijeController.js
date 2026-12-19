@@ -11,6 +11,37 @@ const ERROR_MAP = {
   INVALID_DATA: [400, "Podaci nisu ispravni."],
   INVALID_PACIJENT: [400, "Pacijent je obavezan."],
   INVALID_TERMIN: [400, "ID termina nije ispravan."],
+  INVALID_PREGLED: [400, "ID pregleda nije ispravan."],
+  PREGLED_NOT_FOUND: [404, "Pregled nije pronađen."],
+  PREGLED_CANCELLED: [
+    409,
+    "Nije moguće kreirati račun za stornirani pregled.",
+  ],
+  TRETMAN_ALREADY_BILLED: [
+    409,
+    "Jedan ili više tretmana su već fakturisani na aktivnom računu.",
+  ],
+  NO_UNBILLED_ITEMS: [
+    409,
+    "Nema nefakturisanih tretmana ili usluga za ovaj pregled.",
+  ],
+  INVALID_LINE_ITEM_TRETMAN: [400, "ID tretmana na stavci nije ispravan."],
+  INVALID_DISCOUNT_TYPE: [
+    400,
+    "Tip popusta mora biti PROCENAT ili IZNOS.",
+  ],
+  INVALID_DISCOUNT_VALUE: [
+    400,
+    "Vrijednost popusta mora biti nenegativan broj.",
+  ],
+  INVALID_DISCOUNT_PERCENT: [
+    400,
+    "Procentualni popust ne može biti veći od 100%.",
+  ],
+  DISCOUNT_EXCEEDS_TOTAL: [
+    400,
+    "Iznos popusta ne može biti veći od ukupnog iznosa.",
+  ],
   INVALID_DATE: [400, "Datum nije ispravan."],
   INVALID_DATE_RANGE: [
     400,
@@ -169,11 +200,59 @@ export const createFinansijeController = (service = finansijeService) => ({
 
   createRacun: async (req, res) => {
     try {
+      const hasDiscount =
+        Number(req.body?.PopustVrijednost || 0) > 0 ||
+        (Array.isArray(req.body?.Stavke) &&
+          req.body.Stavke.some((s) => Number(s?.PopustVrijednost || 0) > 0));
+
+      if (hasDiscount && !req.user?.dopustenja?.includes("finansije.discount")) {
+        return res.status(403).json({
+          success: false,
+          message: "Nemate dopuštenje za odobravanje popusta.",
+        });
+      }
+
       const data = await service.createRacun(req.body);
 
       res.status(201).json({
         success: true,
         message: "Račun je uspješno kreiran.",
+        data,
+      });
+    } catch (error) {
+      handleError(res, error);
+    }
+  },
+
+  createRacunFromPregled: async (req, res) => {
+    try {
+      const { pregledId } = req.params;
+      if (!isValidId(pregledId)) {
+        return res.status(400).json({
+          success: false,
+          message: "ID pregleda nije ispravan.",
+        });
+      }
+
+      const hasDiscount =
+        Number(req.body?.PopustVrijednost || 0) > 0 ||
+        (Array.isArray(req.body?.StavkePopusti) &&
+          req.body.StavkePopusti.some(
+            (s) => Number(s?.PopustVrijednost || 0) > 0,
+          ));
+
+      if (hasDiscount && !req.user?.dopustenja?.includes("finansije.discount")) {
+        return res.status(403).json({
+          success: false,
+          message: "Nemate dopuštenje za odobravanje popusta.",
+        });
+      }
+
+      const data = await service.createRacunFromPregled(pregledId, req.body);
+
+      res.status(201).json({
+        success: true,
+        message: "Račun iz pregleda je uspješno kreiran.",
         data,
       });
     } catch (error) {

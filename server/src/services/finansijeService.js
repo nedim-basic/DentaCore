@@ -15,6 +15,8 @@ export const NACIN_PLACANJA = Object.freeze([
   "Bankovni transfer",
 ]);
 
+export const DISCOUNT_TYPES = Object.freeze(["PROCENAT", "IZNOS"]);
+
 const MAX_AMOUNT = 99999999.99;
 
 export const toCents = (value) => {
@@ -52,8 +54,69 @@ export const calculateInvoiceStatus = (
   return RACUN_STATUS.PLACEN;
 };
 
+export const calculateDiscountCents = (
+  baseCents,
+  popustTip,
+  popustVrijednost,
+) => {
+  const hasTip =
+    popustTip !== undefined && popustTip !== null && popustTip !== "";
+  const rawVal =
+    popustVrijednost === undefined ||
+    popustVrijednost === null ||
+    popustVrijednost === ""
+      ? 0
+      : Number(popustVrijednost);
+
+  if (!hasTip && rawVal === 0) {
+    return {
+      PopustTip: null,
+      PopustVrijednost: 0,
+      PopustIznos: 0,
+      discountCents: 0,
+    };
+  }
+
+  if (!hasTip || !DISCOUNT_TYPES.includes(popustTip)) {
+    throw new Error("INVALID_DISCOUNT_TYPE");
+  }
+
+  if (!Number.isFinite(rawVal) || rawVal < 0) {
+    throw new Error("INVALID_DISCOUNT_VALUE");
+  }
+
+  if (rawVal === 0) {
+    return {
+      PopustTip: null,
+      PopustVrijednost: 0,
+      PopustIznos: 0,
+      discountCents: 0,
+    };
+  }
+
+  let discountCents = 0;
+  if (popustTip === "PROCENAT") {
+    if (rawVal > 100) {
+      throw new Error("INVALID_DISCOUNT_PERCENT");
+    }
+    discountCents = Math.round((baseCents * rawVal) / 100);
+  } else {
+    discountCents = toCents(rawVal);
+    if (discountCents > baseCents) {
+      throw new Error("DISCOUNT_EXCEEDS_TOTAL");
+    }
+  }
+
+  return {
+    PopustTip: popustTip,
+    PopustVrijednost: Number(rawVal.toFixed(2)),
+    PopustIznos: fromCents(discountCents),
+    discountCents,
+  };
+};
+
 /**
- * Validates and normalizes invoice line items, returning normalized items and total amount.
+ * Validates and normalizes invoice line items, returning normalized items and subtotal (medjuzbir).
  */
 export const calculateLineItems = (stavke) => {
   if (!Array.isArray(stavke) || stavke.length === 0) {
@@ -96,14 +159,38 @@ export const calculateLineItems = (stavke) => {
       throw new Error("INVALID_LINE_ITEM_USLUGA");
     }
 
-    const lineCents = Math.round(kolicina * Math.round(cijena * 100));
-    totalCents += lineCents;
+    const tretmanId =
+      item.TretmanID !== undefined &&
+      item.TretmanID !== null &&
+      item.TretmanID !== ""
+        ? Number(item.TretmanID)
+        : null;
+
+    if (
+      tretmanId !== null &&
+      (!Number.isSafeInteger(tretmanId) || tretmanId <= 0)
+    ) {
+      throw new Error("INVALID_LINE_ITEM_TRETMAN");
+    }
+
+    const lineGrossCents = Math.round(kolicina * Math.round(cijena * 100));
+    const lineDiscount = calculateDiscountCents(
+      lineGrossCents,
+      item.PopustTip,
+      item.PopustVrijednost,
+    );
+    const lineNetCents = lineGrossCents - lineDiscount.discountCents;
+    totalCents += lineNetCents;
 
     return {
       UslugaID: uslugaId,
+      ...(tretmanId !== null ? { TretmanID: tretmanId } : {}),
       Opis: opis,
       Kolicina: Number(kolicina.toFixed(2)),
       JedinicnaCijena: Number(cijena.toFixed(2)),
+      PopustTip: lineDiscount.PopustTip,
+      PopustVrijednost: lineDiscount.PopustVrijednost,
+      PopustIznos: lineDiscount.PopustIznos,
     };
   });
 
@@ -119,6 +206,8 @@ export const calculateLineItems = (stavke) => {
 
 const enrichRacun = (racun) => {
   const ukupanIznos = Number(racun.UkupanIznos ?? 0);
+  const medjuzbir = Number(racun.Medjuzbir ?? ukupanIznos);
+  const popustIznos = Number(racun.PopustIznos ?? 0);
   const placanja = Array.isArray(racun.Placanja) ? racun.Placanja : [];
 
   const paidCents = placanja.reduce((sum, p) => sum + toCents(p.Iznos), 0);
@@ -130,6 +219,10 @@ const enrichRacun = (racun) => {
 
   return {
     ...racun,
+    Medjuzbir: fromCents(toCents(medjuzbir)),
+    PopustTip: racun.PopustTip ?? null,
+    PopustVrijednost: Number(racun.PopustVrijednost ?? 0),
+    PopustIznos: fromCents(toCents(popustIznos)),
     UkupanIznos: fromCents(totalCents),
     UkupnoPlaceno: fromCents(paidCents),
     PreostaliIznos: fromCents(remainingCents),
@@ -455,6 +548,20 @@ export const createFinansijeService = (db = prisma) => {
       throw new Error("INVALID_TERMIN");
     }
 
+    const pregledId =
+      data.PregledID !== undefined &&
+      data.PregledID !== null &&
+      data.PregledID !== ""
+        ? Number(data.PregledID)
+        : null;
+
+    if (
+      pregledId !== null &&
+      (!Number.isSafeInteger(pregledId) || pregledId <= 0)
+    ) {
+      throw new Error("INVALID_PREGLED");
+    }
+
     const datumIzdavanja = parseDateOnly(data.DatumIzdavanja, new Date());
     const rokPlacanja = data.RokPlacanja
       ? parseDateOnly(data.RokPlacanja)
@@ -469,7 +576,16 @@ export const createFinansijeService = (db = prisma) => {
         ? data.Napomena.trim().slice(0, 300)
         : null;
 
-    const { items, ukupanIznos } = calculateLineItems(data.Stavke);
+    const { items, ukupanIznos: medjuzbir } = calculateLineItems(data.Stavke);
+    const medjuzbirCents = toCents(medjuzbir);
+    const invoiceDiscount = calculateDiscountCents(
+      medjuzbirCents,
+      data.PopustTip,
+      data.PopustVrijednost,
+    );
+    const ukupanIznos = fromCents(
+      medjuzbirCents - invoiceDiscount.discountCents,
+    );
 
     let initialPayment = null;
     if (data.PocetnoPlacanje) {
@@ -517,6 +633,36 @@ export const createFinansijeService = (db = prisma) => {
       }
     }
 
+    if (pregledId !== null && db.pregledi) {
+      const pregled = await db.pregledi.findUnique({
+        where: { PregledID: pregledId },
+        select: { PregledID: true },
+      });
+      if (!pregled) {
+        throw new Error("PREGLED_NOT_FOUND");
+      }
+    }
+
+    const tretmanIds = [
+      ...new Set(
+        items.map((i) => i.TretmanID).filter((id) => id !== undefined && id !== null),
+      ),
+    ];
+    if (tretmanIds.length > 0 && db.stavkeRacuna) {
+      const alreadyBilled = await db.stavkeRacuna.findFirst({
+        where: {
+          TretmanID: { in: tretmanIds },
+          Racuni: {
+            Status: { not: RACUN_STATUS.PONISTEN },
+          },
+        },
+        select: { StavkaID: true },
+      });
+      if (alreadyBilled) {
+        throw new Error("TRETMAN_ALREADY_BILLED");
+      }
+    }
+
     const uslugaIds = [
       ...new Set(items.map((i) => i.UslugaID).filter((id) => id !== null)),
     ];
@@ -554,9 +700,14 @@ export const createFinansijeService = (db = prisma) => {
         data: {
           PacijentID: pacijentId,
           TerminID: terminId,
+          PregledID: pregledId,
           BrojRacuna: brojRacuna,
           DatumIzdavanja: datumIzdavanja,
           RokPlacanja: rokPlacanja,
+          Medjuzbir: medjuzbir,
+          PopustTip: invoiceDiscount.PopustTip,
+          PopustVrijednost: invoiceDiscount.PopustVrijednost,
+          PopustIznos: invoiceDiscount.PopustIznos,
           UkupanIznos: ukupanIznos,
           Status: initialStatus,
           Napomena: napomena,
@@ -769,11 +920,116 @@ export const createFinansijeService = (db = prisma) => {
     };
   };
 
+  const createRacunFromPregled = async (pregledId, data = {}) => {
+    const pregled = await db.pregledi.findUnique({
+      where: { PregledID: Number(pregledId) },
+      include: {
+        Termini: {
+          include: {
+            Usluge: {
+              select: { UslugaID: true, Naziv: true, Cijena: true },
+            },
+          },
+        },
+        Tretmani: {
+          include: {
+            Usluge: {
+              select: { UslugaID: true, Naziv: true },
+            },
+          },
+          orderBy: { TretmanID: "asc" },
+        },
+        Racuni: {
+          where: { Status: { not: RACUN_STATUS.PONISTEN } },
+          include: {
+            StavkeRacuna: {
+              select: { TretmanID: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!pregled) {
+      throw new Error("PREGLED_NOT_FOUND");
+    }
+
+    if (pregled.Status === "Storniran") {
+      throw new Error("PREGLED_CANCELLED");
+    }
+
+    const billedTretmanIds = new Set();
+    for (const r of pregled.Racuni || []) {
+      for (const s of r.StavkeRacuna || []) {
+        if (s.TretmanID) billedTretmanIds.add(s.TretmanID);
+      }
+    }
+
+    const unbilledTretmani = (pregled.Tretmani || []).filter(
+      (t) => t.Status !== "Otkazan" && !billedTretmanIds.has(t.TretmanID),
+    );
+
+    const itemDiscountMap = new Map();
+    if (Array.isArray(data.StavkePopusti)) {
+      for (const p of data.StavkePopusti) {
+        if (p?.TretmanID) {
+          itemDiscountMap.set(Number(p.TretmanID), p);
+        }
+      }
+    }
+
+    let stavke = [];
+    if (unbilledTretmani.length > 0) {
+      stavke = unbilledTretmani.map((t) => {
+        const d = itemDiscountMap.get(t.TretmanID);
+        const naziv = t.Usluge?.Naziv || "Stomatološki tretman";
+        const opis = t.ZubOznaka ? `${naziv} (Zub ${t.ZubOznaka})` : naziv;
+        return {
+          UslugaID: t.UslugaID,
+          TretmanID: t.TretmanID,
+          Opis: opis.slice(0, 180),
+          Kolicina: 1,
+          JedinicnaCijena: Number(t.Cijena),
+          PopustTip: d?.PopustTip ?? null,
+          PopustVrijednost: d?.PopustVrijednost ?? 0,
+        };
+      });
+    } else if (
+      (pregled.Racuni || []).length === 0 &&
+      pregled.Termini?.Usluge
+    ) {
+      stavke = [
+        {
+          UslugaID: pregled.Termini.Usluge.UslugaID,
+          Opis: pregled.Termini.Usluge.Naziv.slice(0, 180),
+          Kolicina: 1,
+          JedinicnaCijena: Number(pregled.Termini.Usluge.Cijena),
+        },
+      ];
+    } else {
+      throw new Error("NO_UNBILLED_ITEMS");
+    }
+
+    return createRacun({
+      PacijentID: pregled.PacijentID,
+      TerminID: pregled.TerminID,
+      PregledID: pregled.PregledID,
+      DatumIzdavanja: data.DatumIzdavanja || new Date(),
+      RokPlacanja: data.RokPlacanja || null,
+      Napomena: data.Napomena || null,
+      PopustTip: data.PopustTip ?? null,
+      PopustVrijednost: data.PopustVrijednost ?? 0,
+      PocetnoPlacanje: data.PocetnoPlacanje || null,
+      Stavke: stavke,
+    });
+  };
+
   return {
     getSummary,
     getAllRacuni,
     getRacunById,
     createRacun,
+    createRacunFromPregled,
     addPlacanje,
     cancelRacun,
     getLookupData,

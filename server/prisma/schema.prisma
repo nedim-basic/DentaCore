@@ -242,23 +242,29 @@ model PrometZaliha {
 }
 
 model Racuni {
-  RacunID        Int            @id(map: "PK__Racuni__07B8F7AC061005E4") @default(autoincrement())
-  PacijentID     Int
-  TerminID       Int?
-  BrojRacuna     String         @unique(map: "UQ__Racuni__CB7A14ECE5A3B4E6") @db.NVarChar(30)
-  DatumIzdavanja DateTime       @db.Date
-  RokPlacanja    DateTime?      @db.Date
-  UkupanIznos    Decimal        @db.Decimal(10, 2)
-  Status         String         @db.NVarChar(20)
-  Napomena       String?        @db.NVarChar(300)
-  Placanja       Placanja[]
-  PregledID      Int?
-  Pregledi       Pregledi?      @relation(fields: [PregledID], references: [PregledID], onDelete: NoAction, onUpdate: NoAction)
-  Pacijenti      Pacijenti      @relation(fields: [PacijentID], references: [PacijentID], onUpdate: NoAction, map: "FK_Racuni_Pacijenti")
-  Termini        Termini?       @relation(fields: [TerminID], references: [TerminID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Racuni_Termini")
-  StavkeRacuna   StavkeRacuna[]
+  RacunID         Int            @id(map: "PK__Racuni__07B8F7AC061005E4") @default(autoincrement())
+  PacijentID      Int
+  TerminID        Int?
+  BrojRacuna      String         @unique(map: "UQ__Racuni__CB7A14ECE5A3B4E6") @db.NVarChar(30)
+  DatumIzdavanja  DateTime       @db.Date
+  RokPlacanja     DateTime?      @db.Date
+  Medjuzbir       Decimal        @default(0, map: "DF_Racuni_Medjuzbir") @db.Decimal(10, 2)
+  PopustTip       String?        @db.NVarChar(15)
+  PopustVrijednost Decimal        @default(0, map: "DF_Racuni_PopustVrijednost") @db.Decimal(10, 2)
+  PopustIznos     Decimal        @default(0, map: "DF_Racuni_PopustIznos") @db.Decimal(10, 2)
+  UkupanIznos     Decimal        @db.Decimal(10, 2)
+  Status          String         @db.NVarChar(20)
+  Napomena        String?        @db.NVarChar(300)
+  Placanja        Placanja[]
+  PregledID       Int?
+  Pregledi        Pregledi?      @relation(fields: [PregledID], references: [PregledID], onDelete: NoAction, onUpdate: NoAction)
+  Pacijenti       Pacijenti      @relation(fields: [PacijentID], references: [PacijentID], onUpdate: NoAction, map: "FK_Racuni_Pacijenti")
+  Termini         Termini?       @relation(fields: [TerminID], references: [TerminID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Racuni_Termini")
+  StavkeRacuna    StavkeRacuna[]
 
   @@index([PacijentID], map: "IX_Racuni_Pacijent")
+  @@index([PregledID], map: "IX_Racuni_Pregled")
+  @@index([TerminID], map: "IX_Racuni_Termin")
 }
 
 model Smjene {
@@ -310,15 +316,22 @@ model HistorijaStanjaZuba {
 }
 
 model StavkeRacuna {
-  StavkaID        Int      @id(map: "PK__StavkeRa__ACCAA8F35819C8D9") @default(autoincrement())
+  StavkaID        Int       @id(map: "PK__StavkeRa__ACCAA8F35819C8D9") @default(autoincrement())
   RacunID         Int
   UslugaID        Int?
-  Opis            String   @db.NVarChar(180)
-  Kolicina        Decimal  @db.Decimal(8, 2)
-  JedinicnaCijena Decimal  @db.Decimal(10, 2)
-  Iznos           Decimal? @db.Decimal(12, 2)
-  Racuni          Racuni   @relation(fields: [RacunID], references: [RacunID], onUpdate: NoAction, map: "FK_StavkeRacuna_Racuni")
-  Usluge          Usluge?  @relation(fields: [UslugaID], references: [UslugaID], onDelete: NoAction, onUpdate: NoAction, map: "FK_StavkeRacuna_Usluge")
+  TretmanID       Int?
+  Opis            String    @db.NVarChar(180)
+  Kolicina        Decimal   @db.Decimal(8, 2)
+  JedinicnaCijena Decimal   @db.Decimal(10, 2)
+  PopustTip       String?   @db.NVarChar(15)
+  PopustVrijednost Decimal   @default(0, map: "DF_StavkeRacuna_PopustVrijednost") @db.Decimal(10, 2)
+  PopustIznos     Decimal   @default(0, map: "DF_StavkeRacuna_PopustIznos") @db.Decimal(10, 2)
+  Iznos           Decimal?  @db.Decimal(12, 2)
+  Racuni          Racuni    @relation(fields: [RacunID], references: [RacunID], onUpdate: NoAction, map: "FK_StavkeRacuna_Racuni")
+  Usluge          Usluge?   @relation(fields: [UslugaID], references: [UslugaID], onDelete: NoAction, onUpdate: NoAction, map: "FK_StavkeRacuna_Usluge")
+  Tretmani        Tretmani? @relation(fields: [TretmanID], references: [TretmanID], onDelete: NoAction, onUpdate: NoAction, map: "FK_StavkeRacuna_Tretmani")
+
+  @@index([TretmanID], map: "IX_StavkeRacuna_Tretman")
 }
 
 model Termini {
@@ -357,12 +370,13 @@ model Tretmani {
   Status       String   @db.NVarChar(25)
   PregledID    Int?
 
-  Pregledi    Pregledi?   @relation(fields: [PregledID], references: [PregledID], onDelete: NoAction, onUpdate: NoAction)
-  Dijagnoze   Dijagnoze?  @relation(fields: [DijagnozaID], references: [DijagnozaID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Tretmani_Dijagnoze")
-  Pacijenti   Pacijenti   @relation(fields: [PacijentID], references: [PacijentID], onUpdate: NoAction, map: "FK_Tretmani_Pacijenti")
-  Termini     Termini?    @relation(fields: [TerminID], references: [TerminID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Tretmani_Termini")
-  Usluge      Usluge      @relation(fields: [UslugaID], references: [UslugaID], onUpdate: NoAction, map: "FK_Tretmani_Usluge")
-  Zaposlenici Zaposlenici @relation(fields: [ZaposlenikID], references: [ZaposlenikID], onUpdate: NoAction, map: "FK_Tretmani_Zaposlenici")
+  Pregledi     Pregledi?      @relation(fields: [PregledID], references: [PregledID], onDelete: NoAction, onUpdate: NoAction)
+  Dijagnoze    Dijagnoze?     @relation(fields: [DijagnozaID], references: [DijagnozaID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Tretmani_Dijagnoze")
+  Pacijenti    Pacijenti      @relation(fields: [PacijentID], references: [PacijentID], onUpdate: NoAction, map: "FK_Tretmani_Pacijenti")
+  Termini      Termini?       @relation(fields: [TerminID], references: [TerminID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Tretmani_Termini")
+  Usluge       Usluge         @relation(fields: [UslugaID], references: [UslugaID], onUpdate: NoAction, map: "FK_Tretmani_Usluge")
+  Zaposlenici  Zaposlenici    @relation(fields: [ZaposlenikID], references: [ZaposlenikID], onUpdate: NoAction, map: "FK_Tretmani_Zaposlenici")
+  StavkeRacuna StavkeRacuna[]
 }
 
 model Pregledi {
