@@ -71,11 +71,11 @@ const handleError = (res, error) => {
   });
 };
 
-const finansijeController = {
+export const createFinansijeController = (service = finansijeService) => ({
   getSummary: async (req, res) => {
     try {
       const { from, to } = req.query;
-      const data = await finansijeService.getSummary({ from, to });
+      const data = await service.getSummary({ from, to });
 
       res.json({
         success: true,
@@ -88,7 +88,7 @@ const finansijeController = {
 
   getLookups: async (req, res) => {
     try {
-      const data = await finansijeService.getLookupData();
+      const data = await service.getLookupData();
 
       res.json({
         success: true,
@@ -120,7 +120,7 @@ const finansijeController = {
         });
       }
 
-      const result = await finansijeService.getAllRacuni({
+      const result = await service.getAllRacuni({
         page,
         limit,
         search,
@@ -152,7 +152,7 @@ const finansijeController = {
         });
       }
 
-      const data = await finansijeService.getRacunById(id);
+      const data = await service.getRacunById(id);
 
       res.json({
         success: true,
@@ -165,7 +165,7 @@ const finansijeController = {
 
   createRacun: async (req, res) => {
     try {
-      const data = await finansijeService.createRacun(req.body);
+      const data = await service.createRacun(req.body);
 
       res.status(201).json({
         success: true,
@@ -187,7 +187,7 @@ const finansijeController = {
         });
       }
 
-      const data = await finansijeService.addPlacanje(id, req.body);
+      const data = await service.addPlacanje(id, req.body);
 
       res.status(201).json({
         success: true,
@@ -209,7 +209,7 @@ const finansijeController = {
         });
       }
 
-      const data = await finansijeService.cancelRacun(
+      const data = await service.cancelRacun(
         id,
         req.body?.Napomena,
       );
@@ -223,6 +223,8 @@ const finansijeController = {
       handleError(res, error);
     }
   },
-};
+});
+
+const finansijeController = createFinansijeController();
 
 export default finansijeController;

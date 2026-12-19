@@ -3,55 +3,62 @@ import finansijeController from "../controllers/finansijeController.js";
 import { authenticate } from "../middleware/authMiddleware.js";
 import { requirePermission } from "../middleware/permissionMiddleware.js";
 
-const router = Router();
+export const createFinansijeRouter = ({
+  controller = finansijeController,
+  authMiddleware = authenticate,
+} = {}) => {
+  const router = Router();
 
-router.get(
-  "/summary",
-  authenticate,
-  requirePermission("finansije.view"),
-  finansijeController.getSummary,
-);
+  router.get(
+    "/summary",
+    authMiddleware,
+    requirePermission("finansije.view"),
+    controller.getSummary,
+  );
 
-router.get(
-  "/lookups",
-  authenticate,
-  requirePermission("finansije.view"),
-  finansijeController.getLookups,
-);
+  router.get(
+    "/lookups",
+    authMiddleware,
+    requirePermission("finansije.view"),
+    controller.getLookups,
+  );
 
-router.get(
-  "/racuni",
-  authenticate,
-  requirePermission("finansije.view"),
-  finansijeController.getAllRacuni,
-);
+  router.get(
+    "/racuni",
+    authMiddleware,
+    requirePermission("finansije.view"),
+    controller.getAllRacuni,
+  );
 
-router.get(
-  "/racuni/:id",
-  authenticate,
-  requirePermission("finansije.view"),
-  finansijeController.getRacunById,
-);
+  router.get(
+    "/racuni/:id",
+    authMiddleware,
+    requirePermission("finansije.view"),
+    controller.getRacunById,
+  );
 
-router.post(
-  "/racuni",
-  authenticate,
-  requirePermission("finansije.create"),
-  finansijeController.createRacun,
-);
+  router.post(
+    "/racuni",
+    authMiddleware,
+    requirePermission("finansije.create"),
+    controller.createRacun,
+  );
 
-router.post(
-  "/racuni/:id/placanja",
-  authenticate,
-  requirePermission("finansije.update"),
-  finansijeController.addPlacanje,
-);
+  router.post(
+    "/racuni/:id/placanja",
+    authMiddleware,
+    requirePermission("finansije.update"),
+    controller.addPlacanje,
+  );
 
-router.patch(
-  "/racuni/:id/ponisti",
-  authenticate,
-  requirePermission("finansije.cancel"),
-  finansijeController.cancelRacun,
-);
+  router.patch(
+    "/racuni/:id/ponisti",
+    authMiddleware,
+    requirePermission("finansije.cancel"),
+    controller.cancelRacun,
+  );
 
-export default router;
+  return router;
+};
+
+export default createFinansijeRouter();
