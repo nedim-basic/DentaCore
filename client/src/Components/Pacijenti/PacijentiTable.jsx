@@ -1,5 +1,5 @@
 
-import { Pencil, Trash2, Phone, Mail, MapPin } from "lucide-react";
+import { Pencil, Trash2, Phone, Mail, MapPin, ClipboardPlus } from "lucide-react";
 
 export default function PacijentiTable({
     pacijenti,
@@ -7,8 +7,10 @@ export default function PacijentiTable({
     onDeactivate,
     canUpdate = false,
     canDeactivate = false,
+    canViewMedicalChart = false,
+    onViewMedicalChart,
 }) {
-    const imaAkcije = canUpdate || canDeactivate;
+    const imaAkcije = canUpdate || canDeactivate || canViewMedicalChart;
 
     return (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
@@ -90,6 +92,16 @@ export default function PacijentiTable({
                                     {imaAkcije && (
                                         <td className="px-5 py-4">
                                             <div className="flex justify-end gap-1">
+                                                {canViewMedicalChart && (
+                                                    <button
+                                                        onClick={() => onViewMedicalChart(p)}
+                                                        title="Medicinski karton"
+                                                        aria-label={`Otvori medicinski karton pacijenta ${p.Ime} ${p.Prezime}`}
+                                                        className="rounded-lg p-2 text-slate-500 transition hover:bg-teal-50 hover:text-teal-700 dark:hover:bg-teal-950 dark:hover:text-teal-400"
+                                                    >
+                                                        <ClipboardPlus size={17} />
+                                                    </button>
+                                                )}
                                                 {canUpdate && (
                                                     <button
                                                         onClick={() => onEdit(p)}

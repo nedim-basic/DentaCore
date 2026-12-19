@@ -1,7 +1,7 @@
 
 import express from "express";
 import proizvodjaciController from "../controllers/proizvodjaciController.js";
-import { authenticate } from "../middleware/authMiddleware.js";
+import { authenticate } from "../middleware/authMiddleWare.js";
 
 const router = express.Router();
 

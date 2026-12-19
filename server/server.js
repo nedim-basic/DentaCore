@@ -17,6 +17,8 @@ import proizvodjaciRoutes from "./src/routes/proizvodjaciRoute.js";
 import finansijeRoutes from "./src/routes/finansijeRoute.js";
 import preglediRoutes from "./src/routes/preglediRoute.js";
 import inventureRoutes from "./src/routes/inventureRoute.js";
+import zaposleniciRoutes from "./src/routes/zaposleniciRoute.js";
+import medicinskiKartoniRoutes from "./src/routes/medicinskiKartoniRoute.js";
 
 const app = express();
 dotenv.config();
@@ -53,6 +55,8 @@ app.use("/api/termini", terminiRoutes);
 app.use("/api/usluge", uslugeRoutes);
 app.use("/api/zalihe", zaliheRoutes);
 app.use("/api/inventure", inventureRoutes);
+app.use("/api/zaposlenici", zaposleniciRoutes);
+app.use("/api/medicinski-kartoni", medicinskiKartoniRoutes);
 app.use("/api/profil", profilRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/dashboard", dashboardRoute);

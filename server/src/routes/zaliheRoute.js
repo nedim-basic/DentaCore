@@ -1,7 +1,7 @@
 
 import { Router } from "express";
 import zaliheController from "../controllers/zaliheController.js";
-import { authenticate } from "../middleware/authMiddleware.js";
+import { authenticate } from "../middleware/authMiddleWare.js";
 import { requirePermission } from "../middleware/permissionMiddleware.js";
 
 const router = Router();

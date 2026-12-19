@@ -1,6 +1,6 @@
 import { Router } from "express";
 import finansijeController from "../controllers/finansijeController.js";
-import { authenticate } from "../middleware/authMiddleware.js";
+import { authenticate } from "../middleware/authMiddleWare.js";
 import { requirePermission } from "../middleware/permissionMiddleware.js";
 
 export const createFinansijeRouter = ({

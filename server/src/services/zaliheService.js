@@ -12,10 +12,10 @@ const izracunajStatusZalihe = (kolicina, minimum) => {
   return "Dostupno";
 };
 
-const zaliheService = {
+export const createZaliheService = (db = prisma) => ({
   async getOpcijeIzmjene() {
     const [kategorije, jediniceMjere, dobavljaci] = await Promise.all([
-      prisma.kategorijeZaliha.findMany({
+      db.kategorijeZaliha.findMany({
         where: { Aktivna: true },
         select: {
           KategorijaID: true,
@@ -24,7 +24,7 @@ const zaliheService = {
         orderBy: { Naziv: "asc" },
       }),
 
-      prisma.jediniceMjere.findMany({
+      db.jediniceMjere.findMany({
         where: { Aktivna: true },
         select: {
           JedinicaMjereID: true,
@@ -34,7 +34,7 @@ const zaliheService = {
         orderBy: { Naziv: "asc" },
       }),
 
-      prisma.dobavljaci.findMany({
+      db.dobavljaci.findMany({
         select: {
           DobavljacID: true,
           Naziv: true,
@@ -51,7 +51,7 @@ const zaliheService = {
   },
 
   async getAll(filters = {}) {
-    const artikli = await prisma.zalihe.findMany({
+    const artikli = await db.zalihe.findMany({
       where: {
         Aktivan: true,
         ...(filters.kategorijaId
@@ -112,7 +112,7 @@ const zaliheService = {
 
   // Dohvat detalja jednog artikla.
   async getById(artikalId) {
-    const artikal = await prisma.zalihe.findFirst({
+    const artikal = await db.zalihe.findFirst({
       where: {
         ArtikalID: artikalId,
         Aktivan: true,
@@ -193,7 +193,7 @@ const zaliheService = {
   },
 
   async getHistorija(artikalId) {
-    const artikal = await prisma.zalihe.findFirst({
+    const artikal = await db.zalihe.findFirst({
       where: {
         ArtikalID: artikalId,
         Aktivan: true,
@@ -207,7 +207,7 @@ const zaliheService = {
       throw new Error("ARTIKAL_NOT_FOUND");
     }
 
-    const historija = await prisma.historijaZaliha.findMany({
+    const historija = await db.historijaZaliha.findMany({
       where: {
         OR: [
           { ArtikalID: artikalId },
@@ -234,7 +234,7 @@ const zaliheService = {
     return historija;
   },
   async getPakovanja(artikalId) {
-    const artikal = await prisma.zalihe.findUnique({
+    const artikal = await db.zalihe.findUnique({
       where: {
         ArtikalID: artikalId,
       },
@@ -248,7 +248,7 @@ const zaliheService = {
       throw new Error("ARTIKAL_NOT_FOUND");
     }
 
-    return prisma.pakovanjaZaliha.findMany({
+    return db.pakovanjaZaliha.findMany({
       where: {
         ArtikalID: artikalId,
       },
@@ -312,7 +312,7 @@ const zaliheService = {
         throw new Error("INVALID_PROIZVODJAC_ID");
       }
     }
-    return prisma.$transaction(async (tx) => {
+    return db.$transaction(async (tx) => {
       const artikal = await tx.zalihe.findUnique({
         where: {
           ArtikalID: artikalId,
@@ -427,7 +427,7 @@ const zaliheService = {
         normalized.ProizvodjacID = proizvodjacId;
       }
     }
-    return prisma.$transaction(async (tx) => {
+    return db.$transaction(async (tx) => {
       const pakovanje = await tx.pakovanjaZaliha.findFirst({
         where: {
           PakovanjeID: pakovanjeId,
@@ -553,7 +553,7 @@ const zaliheService = {
       throw new Error("INVALID_DATA");
     }
 
-    return prisma.$transaction(async (tx) => {
+    return db.$transaction(async (tx) => {
       const postojeci = await tx.zalihe.findFirst({
         where: {
           ArtikalID: artikalId,
@@ -686,7 +686,7 @@ const zaliheService = {
       throw new Error("INVALID_RAZLOG");
     }
 
-    return prisma.$transaction(async (tx) => {
+    return db.$transaction(async (tx) => {
       const pakovanje = await tx.pakovanjaZaliha.findFirst({
         where: {
           PakovanjeID: pakovanjeId,
@@ -753,7 +753,7 @@ const zaliheService = {
       }
     }
 
-    const promet = await prisma.prometZaliha.findMany({
+    const promet = await db.prometZaliha.findMany({
       where,
       include: {
         Zalihe: {
@@ -805,7 +805,7 @@ const zaliheService = {
       throw new Error("INVALID_NAPOMENA");
     }
 
-    return prisma.$transaction(async (tx) => {
+    return db.$transaction(async (tx) => {
       const rezultat = await tx.zalihe.updateMany({
         where: {
           ArtikalID: artikalId,
@@ -847,7 +847,7 @@ const zaliheService = {
       throw new Error("INVALID_RAZLOG");
     }
 
-    return prisma.$transaction(async (tx) => {
+    return db.$transaction(async (tx) => {
       const artikal = await tx.zalihe.findFirst({
         where: {
           ArtikalID: artikalId,
@@ -911,7 +911,7 @@ const zaliheService = {
       throw new Error("INVALID_RAZLOG");
     }
 
-    return prisma.$transaction(async (tx) => {
+    return db.$transaction(async (tx) => {
       const artikal = await tx.zalihe.findFirst({
         where: {
           ArtikalID: artikalId,
@@ -968,6 +968,7 @@ const zaliheService = {
     });
   },
 
-};
+});
 
+const zaliheService = createZaliheService();
 export default zaliheService;

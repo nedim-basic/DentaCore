@@ -23,6 +23,7 @@ import Korisnici from "./Pages/Korisnici";
 import Usluge from "./Pages/Usluge";
 import Zalihe from "./Pages/Zalihe";
 import Finansije from "./Pages/Finansije";
+import Zaposlenici from "./Pages/Zaposlenici";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -76,6 +77,13 @@ const router = createBrowserRouter(
           {/* Korisnici */}
           <Route element={<ProtectedRoute permission="korisnici.view" />}>
             <Route path="korisnici" element={<Korisnici />} />
+          </Route>
+
+          <Route element={<ProtectedRoute permission="zaposlenici.view" />}>
+            <Route path="zaposlenici" element={<Zaposlenici />} />
+          </Route>
+          <Route element={<ProtectedRoute permission="smjene.view" />}>
+            <Route path="smjene" element={<Zaposlenici />} />
           </Route>
         </Route>
       </Route>

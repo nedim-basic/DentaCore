@@ -19,6 +19,7 @@ Aplikacija je razvijena kao full-stack web rješenje, koristeći React na fronte
 - [Baza podataka](#baza-podataka)
 - [Sigurnost](#sigurnost)
 - [Plan razvoja](#plan-razvoja)
+- [Testiranje](#testiranje)
 - [Autor](#autor)
 - [Licenca](#licenca)
 
@@ -28,21 +29,17 @@ Aplikacija je razvijena kao full-stack web rješenje, koristeći React na fronte
 
 ### Implementirane funkcionalnosti
 
-- **Dashboard** – pregled najvažnijih informacija i statističkih podataka o poslovanju ordinacije.
-- **Upravljanje pacijentima** – pregled, dodavanje, uređivanje i deaktivacija pacijenata.
-- **Autentifikacija korisnika** – prijava korisnika i zaštita pristupa aplikaciji.
-- **Korisnički profil** – pregled i upravljanje podacima korisničkog profila.
-- **Responsive korisnički interfejs** – prilagođen prikaz na različitim veličinama ekrana.
-
-### Planirane funkcionalnosti
-
-- Upravljanje terminima i rasporedom pregleda.
-- Upravljanje zaposlenicima i njihovim smjenama.
-- Evidencija stomatoloških usluga i tretmana.
-- Upravljanje zalihama i medicinskim materijalom.
-- Finansijsko poslovanje i evidencija plaćanja.
-- Upravljanje korisničkim ulogama i dozvolama.
-- Izvještaji i analitika poslovanja.
+- **Dashboard** – operativni pregled termina i statistika ordinacije.
+- **Pacijenti** – pretraga, pregled, dodavanje, uređivanje i deaktivacija pacijenata.
+- **Termini** – zakazivanje, izmjene i statusi; backend provjerava preklapanje termina pacijenta i zaposlenika.
+- **Zaposlenici i smjene** – upravljanje zaposlenicima, aktivacijom i dnevnim smjenama; smjene istog zaposlenika ne mogu se preklapati.
+- **Usluge i pregledi** – katalog stomatoloških usluga, evidencija pregleda i tretmana te povezivanje pregleda s računima.
+- **Zalihe** – artikli, pakovanja, proizvođači, promet, inventure, izvještaji te PDF/Excel izvoz.
+- **Finansije** – računi, stavke, popusti, plaćanja, otkazivanje računa i sažeti finansijski pokazatelji.
+- **Medicinski kartoni** – zdravstveni podaci, anamneze, dijagnoze i interaktivni FDI prikaz stanja zuba sa historijom promjena.
+- **Korisnici i dozvole** – prijava, profil, uloge i kontrola pristupa po dozvolama.
+- **Izvještaji i analitika** – datumski filtrirani pregled pacijenata, termina, pregleda, naplate i vrijednosti zaliha.
+- **Responsive korisnički interfejs** – prilagođen različitim veličinama ekrana i tamnoj temi.
 
 ---
 
@@ -74,13 +71,11 @@ Projekat je organizovan kao monorepo, sa odvojenim frontend i backend aplikacija
 DentaCore/
 │
 ├── client/                     # React frontend
-│   ├── public/
 │   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   ├── layouts/
-│   │   ├── pages/
-│   │   ├── context/
+│   │   ├── Components/
+│   │   ├── Context/
+│   │   ├── Layouts/
+│   │   ├── Pages/
 │   │   ├── services/
 │   │   ├── App.jsx
 │   │   └── main.jsx
@@ -89,7 +84,8 @@ DentaCore/
 │
 ├── server/                     # Express backend
 │   ├── prisma/
-│   │   └── schema.prisma
+│   │   ├── schema.prisma
+│   │   └── seedFeaturePermissions.js
 │   ├── src/
 │   │   ├── config/
 │   │   ├── controllers/
@@ -103,9 +99,9 @@ DentaCore/
 ├── docker-compose.yml
 ├── .gitignore
 ├── .gitattributes
-├── LICENSE
+├── LICENSE.md
 ├── LICENSE-BA.md
-├── README.md
+├── README.MD
 └── package.json
 ```
 
@@ -131,7 +127,7 @@ Preporučuje se korištenje Visual Studio Code editora.
 ### 1. Kloniranje repozitorija
 
 ```bash
-git clone https://github.com/USERNAME/DentaCore.git
+git clone https://github.com/nedim-basic/DentaCore.git
 ```
 
 Ulazak u projektni direktorij:
@@ -142,26 +138,22 @@ cd DentaCore
 
 ### 2. Instalacija zavisnosti
 
-Instalacija zavisnosti u glavnom direktoriju:
+Instalacija zavisnosti iz lockfile-a:
 
 ```bash
-npm install
+npm ci
 ```
 
 Instalacija zavisnosti frontend aplikacije:
 
 ```bash
-cd client
-npm install
-cd ..
+npm ci --prefix client
 ```
 
 Instalacija zavisnosti backend aplikacije:
 
 ```bash
-cd server
-npm install
-cd ..
+npm ci --prefix server
 ```
 
 ### 3. Konfiguracija okruženja
@@ -174,7 +166,7 @@ U PowerShellu:
 Copy-Item server/.env.example server/.env
 ```
 
-Urediti vrijednosti u `server/.env` prema vlastitoj konfiguraciji.
+Urediti vrijednosti u `server/.env` prema vlastitoj konfiguraciji. Potrebne su vrijednosti `DATABASE_URL`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `MSSQL_SA_PASSWORD` i `JWT_SECRET`.
 
 ### 4. Pokretanje baze podataka
 
@@ -198,6 +190,12 @@ Zatim sinhronizovati strukturu baze podataka:
 
 ```bash
 npx prisma db push
+```
+
+Za inicijalno dodavanje dozvola za zaposlenike, smjene i medicinske kartone (pokrenuti nakon inicijalnog postavljanja baze):
+
+```bash
+npm run db:seed-feature-permissions --prefix server
 ```
 
 ### 6. Pokretanje aplikacije
@@ -227,6 +225,8 @@ DB_PORT=1433
 DB_NAME=DentaCore
 DB_USER=sa
 DB_PASSWORD=your_database_password
+
+DATABASE_URL="sqlserver://localhost:1433;database=DentaCore;user=sa;password=your_database_password;encrypt=true;trustServerCertificate=true"
 
 JWT_SECRET=your_secret_key
 JWT_EXPIRES_IN=1d
@@ -274,22 +274,30 @@ U projektu se primjenjuju osnovni sigurnosni mehanizmi:
 
 ## Plan razvoja
 
-- [x] Inicijalizacija projekta i Git repozitorija
-- [x] Postavljanje React frontend aplikacije
-- [x] Postavljanje Express backend aplikacije
-- [x] Konfiguracija Microsoft SQL Server baze
-- [x] Integracija Prisma ORM-a
-- [x] Implementacija autentifikacije
-- [x] CRUD operacije za pacijente
-- [x] Implementacija dashboarda
-- [x] Osnovna struktura korisničkog profila
-- [x] Upravljanje terminima
-- [x] Autentifikacija i autorizacija
-- [x] Upravljanje zaposlenicima
-- [x] Upravljanje korisnicima i ulogama
-- [ ] Upravljanje zalihama
-- [ ] Finansijski modul
-- [ ] Izvještaji i analitika
+- [x] Inicijalizacija full-stack aplikacije i SQL Server/Prisma integracije
+- [x] Autentifikacija, profili, korisnici, uloge i dozvole
+- [x] Pacijenti, termini, usluge, pregledi i tretmani
+- [x] Zaposlenici i upravljanje smjenama
+- [x] Zalihe, inventure i izvještaji zaliha
+- [x] Finansijski modul i evidencija plaćanja
+- [x] Dashboard sa operativnim pokazateljima
+- [x] Medicinski kartoni, anamneze, dijagnoze i historija stomatološkog statusa zuba
+- [x] Datumski filtrirani objedinjeni izvještaji kroz kliničke, finansijske i inventurne module
+
+## Testiranje
+
+Backend testovi:
+
+```bash
+npm test --prefix server
+```
+
+Provjera frontend koda i produkcijska izgradnja:
+
+```bash
+npm run lint --prefix client
+npm run build --prefix client
+```
 
 ---
 
@@ -316,7 +324,7 @@ Pregledanje i akademska evaluacija projekta dozvoljeni su u skladu s uslovima li
 
 Za detaljne uslove korištenja pogledati:
 
-- [LICENSE – English](LICENSE)
+- [LICENSE – English](LICENSE.md)
 - [LICENSE-BA.md – Bosanski prevod](LICENSE-BA.md)
 
 **© 2026 Nedim Bašić. Sva prava zadržana.**

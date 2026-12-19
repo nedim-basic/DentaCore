@@ -1,6 +1,6 @@
 import { Router } from "express";
 import preglediController from "../controllers/preglediController.js";
-import { authenticate } from "../middleware/authMiddleware.js";
+import { authenticate } from "../middleware/authMiddleWare.js";
 import { requirePermission } from "../middleware/permissionMiddleware.js";
 
 export const createPreglediRouter = ({

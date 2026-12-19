@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 
 import { useEffect, useState } from "react";
-import AuthContext from "../context/AuthContext";
+import AuthContext from "./AuthContext";
 import authApi from "../services/authApi";
 
 const AuthProvider = ({ children }) => {

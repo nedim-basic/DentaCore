@@ -1,7 +1,7 @@
 
 import { Router } from "express";
 import inventureController from "../controllers/inventureController.js";
-import { authenticate } from "../middleware/authMiddleware.js";
+import { authenticate } from "../middleware/authMiddleWare.js";
 import { requirePermission } from "../middleware/permissionMiddleware.js";
 
 const router = Router();

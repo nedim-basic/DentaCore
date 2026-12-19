@@ -8,6 +8,7 @@ import pacijentiApi from "../services/pacijentiApi";
 import PacijentiPagination from "../Components/Pacijenti/PacijentiPagination";
 import PacijentiTable from "../Components/Pacijenti/PacijentiTable";
 import PacijentModal from "../Components/Pacijenti/PacijentiModal";
+import MedicinskiKartonModal from "../Components/Pacijenti/MedicinskiKartonModal";
 
 const Pacijenti = () => {
     const { user } = useAuth();
@@ -17,6 +18,8 @@ const Pacijenti = () => {
     const canCreate = dopustenja.includes("pacijenti.create");
     const canUpdate = dopustenja.includes("pacijenti.update");
     const canDeactivate = dopustenja.includes("pacijenti.deactivate");
+    const canViewMedicalChart = dopustenja.includes("medicinski_kartoni.view");
+    const canUpdateMedicalChart = dopustenja.includes("medicinski_kartoni.update");
 
     const [pacijenti, setPacijenti] = useState([]);
     const [search, setSearch] = useState("");
@@ -32,6 +35,7 @@ const Pacijenti = () => {
     const [error, setError] = useState("");
     const [modalOpen, setModalOpen] = useState(false);
     const [editingPatient, setEditingPatient] = useState(null);
+    const [medicalPatient, setMedicalPatient] = useState(null);
 
     const loadPacijenti = useCallback(async () => {
         try {
@@ -232,6 +236,8 @@ const Pacijenti = () => {
                         onDeactivate={handleDeactivate}
                         canUpdate={canUpdate}
                         canDeactivate={canDeactivate}
+                        canViewMedicalChart={canViewMedicalChart}
+                        onViewMedicalChart={setMedicalPatient}
                     />
                 )}
 
@@ -251,6 +257,14 @@ const Pacijenti = () => {
                             setEditingPatient(null);
                         }}
                         onSave={handleSave}
+                    />
+                )}
+
+                {medicalPatient && (
+                    <MedicinskiKartonModal
+                        patient={medicalPatient}
+                        canEdit={canUpdateMedicalChart}
+                        onClose={() => setMedicalPatient(null)}
                     />
                 )}
             </div>

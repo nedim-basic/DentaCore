@@ -9,7 +9,7 @@ import {
     ukloniProfilnuSliku,
 } from "../controllers/profilController.js";
 
-import { authenticate } from "../middleware/authMiddleware.js";
+import { authenticate } from "../middleware/authMiddleWare.js";
 import { requirePermission } from "../middleware/permissionMiddleware.js";
 import uploadProfilneSlike from "../middleware/uploadProfilneSlike.js";
 

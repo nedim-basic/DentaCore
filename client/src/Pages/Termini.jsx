@@ -14,6 +14,7 @@ import {
   ArrowDown,
 } from "lucide-react";
 
+import useAuth from "../Context/useAuth";
 import TerminModal from "../Components/Termini/TerminModal.jsx";
 
 import terminiApi from "../services/terminiApi.js";
@@ -64,6 +65,10 @@ const formatDateInput = (value) => {
 };
 
 export default function Termini() {
+  const { user } = useAuth();
+  const permissions = user?.dopustenja || [];
+  const canCreate = permissions.includes("termini.create");
+  const canCancel = permissions.includes("termini.cancel");
   const [termini, setTermini] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -189,13 +194,15 @@ export default function Termini() {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row">
-          <button
-            onClick={() => setShowModal(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-teal-700"
-          >
-            <Plus size={17} />
-            Novi termin
-          </button>
+          {canCreate && (
+            <button
+              onClick={() => setShowModal(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-teal-700"
+            >
+              <Plus size={17} />
+              Novi termin
+            </button>
+          )}
 
           <button
             onClick={fetchTermini}
@@ -430,7 +437,8 @@ export default function Termini() {
                     </td>
 
                     <td className="whitespace-nowrap px-5 py-4 text-right">
-                      {termin.Status !== "Otkazan" &&
+                      {canCancel &&
+                        termin.Status !== "Otkazan" &&
                         termin.Status !== "Završen" && (
                           <button
                             onClick={() => handleCancel(termin.TerminID)}
@@ -478,11 +486,11 @@ export default function Termini() {
         </div>
       </div>
       {showModal && (
-  <TerminModal
-    onClose={() => setShowModal(false)}
-    onSuccess={fetchTermini}
-  />
-)}
+        <TerminModal
+          onClose={() => setShowModal(false)}
+          onSuccess={fetchTermini}
+        />
+      )}
     </div>
   );
 }
